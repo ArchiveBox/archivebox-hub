@@ -1,19 +1,31 @@
+<div align="center">
+
+<img src="https://github.com/ArchiveBox/archivebox-proxy/releases/download/v0.1.0/archive.png" width="76" alt="ArchiveBox" />
+
 # ArchiveBox Hub
 
-Run shared services from [abx-plugins](https://github.com/ArchiveBox/abx-plugins)
-behind nginx and Let's Encrypt. The hub discovers each installed plugin's
-`abx_plugins/plugins/<name>/hub/docker-compose.yml`, starts its containers, and
-generates a homepage and [Gatus](https://github.com/TwiN/gatus) status page from
-the enabled services. Changing `HUB_BASE_URL` or installing a new hub plugin
-updates the URLs and checks on restart.
+**Shared services for your ArchiveBox servers and capture workers.**
+
+TLSNotary · Favicons · LocalAI · Caching proxy · Tailscale
+
+[Get started](#initial-setup) · [Services](#services) · [Tailscale setup](#tailscale) · [Ports & domains](#ingress-and-plugin-discovery)
+
+[![MIT License](https://img.shields.io/badge/license-MIT-92294d)](LICENSE)
+[![Docker Compose](https://img.shields.io/badge/deploy-Docker_Compose-2563eb)](docker-compose.yml)
+[![abx-plugins](https://img.shields.io/badge/powered_by-abx--plugins-92294d)](https://github.com/ArchiveBox/abx-plugins)
+
+</div>
+
+[![ArchiveBox servers connect to shared plugin services through nginx HTTPS ports or separate hostnames; Tailscale provides private proxy access and an exit node.](assets/overview.svg)](assets/overview.svg)
+
+- 📦 **Plugin-owned services:** discovered from `abx_plugins/plugins/<name>/hub/docker-compose.yml` in the installed [abx-plugins](https://github.com/ArchiveBox/abx-plugins) library.
+- 🔒 **HTTPS ingress:** nginx + Let's Encrypt, dedicated service ports, optional separate domains, and WebSocket support.
+- 📊 **Automatic status page:** service URLs, GitHub links, and [Gatus](https://github.com/TwiN/gatus) checks generated from the enabled deployments.
+- 🌐 **Private worker access:** Tailscale exit node and a shared proxy cache for repeated crawls.
 
 ## Initial setup
 
-Use a Linux server with Docker Engine and Docker Compose v2.24+ (or v5), a public
-DNS hostname pointing directly at it, and inbound TCP 80, 443 and the enabled
-service ports allowed through the firewall. Allow at least 4 GiB RAM for
-TLSNotary plus the OS; optional LocalAI models need additional memory and disk.
-TLSNotary's verifier currently requires amd64 or Docker's amd64 emulation.
+**Linux · Docker Engine · Compose v2.24+ or v5**
 
 ```bash
 git clone https://github.com/ArchiveBox/archivebox-hub /opt/archivebox.hub
@@ -22,11 +34,11 @@ echo 'HUB_BASE_URL=https://hub.archivebox.io' >> .env
 docker compose up
 ```
 
-Replace `hub.archivebox.io` with your own hostname. The first start builds the
-small hub controller, downloads service images, creates a persistent TLSNotary
-signing key, and obtains a Let's Encrypt certificate. Subsequent starts preserve
-the key, certificates, status history and caches under `data/`. Set `ACME_EMAIL`
-in `.env` to register a contact address with Let's Encrypt.
+- **Use your hostname:** replace `hub.archivebox.io`; point its DNS directly at the server.
+- **Open ports:** TCP 80, 443, and the enabled public service ports.
+- **Reserve memory:** at least 4 GiB for TLSNotary plus the OS; LocalAI models need additional RAM and disk. TLSNotary currently needs amd64 or Docker's amd64 emulation.
+- **First start:** builds the controller, pulls images, creates a persistent signing key, and obtains a certificate. Set `ACME_EMAIL` in `.env` for the Let's Encrypt contact address.
+- **Keep it running:** use `docker compose up -d`. Keys, certificates, history, and caches persist under `data/`.
 
 ```text
 [+] Starting ArchiveBox hub server...
@@ -36,8 +48,11 @@ in `.env` to register a contact address with Let's Encrypt.
     + TLSNotary listening on https://hub.archivebox.io:5781
 ```
 
-Open the hub homepage for service links and embedded status. For background
-operation, use `docker compose up -d`. Inspect the controller and plugin services:
+**🖥️ The hub, running in Docker** — service links and an embedded status page.
+
+[![Running ArchiveBox Hub homepage with Favicon, Status, TLSNotary, and embedded Gatus checks.](assets/screenshots/hub.jpg)](assets/screenshots/hub.jpg)
+
+<sub>Real local deployment on `walnut.local`, captured December 3, 2026. Screenshots retain the recorded startup/check history.</sub>
 
 ```bash
 docker compose exec hub archivebox-hub --version
@@ -45,53 +60,82 @@ docker compose exec hub archivebox-hub status
 docker compose logs -f hub nginx
 ```
 
-`docker compose exec` runs in an existing container and has no `--rm` option.
-Use `docker compose run --rm --no-deps hub archivebox-hub --version` for a
-one-off container.
+<details>
+<summary>One-off CLI container</summary>
+
+```bash
+docker compose run --rm --no-deps hub archivebox-hub --version
+```
+
+`exec` uses an existing container; `run --rm` creates and removes a one-off container.
+
+</details>
 
 ## Services
 
-| Plugin | Default endpoint | Purpose |
+| Service | Endpoint | What it provides |
 | --- | --- | --- |
-| `statuspage` | `https://HOST:5780` | Generated Gatus uptime and response-time history |
-| `tlsnotary` | `https://HOST:5781` | TLSNotary verifier, signing gateway and receipt viewer |
-| `favicon` | `https://HOST:5783` | [besticon](https://github.com/mat/besticon) with a persistent nginx icon cache |
-| `localai` | `https://HOST:5784` | Optional [LocalAI](https://github.com/mudler/LocalAI) inference API |
-| `proxy` | `127.0.0.1:5785` | Optional shared [ArchiveBox Proxy](https://github.com/ArchiveBox/archivebox-proxy) cache |
-| `search_backend_sonic` | `127.0.0.1:5786` | Optional Sonic deployment example |
-| `tailscale` | Tailnet | Optional Tailscale exit node and private proxy access |
+| 📊 `statuspage` | `https://HOST:5780` | Gatus uptime and response-time history |
+| 🔏 `tlsnotary` | `https://HOST:5781` | Verifier, signing gateway, and receipt viewer |
+| 🖼️ `favicon` | `https://HOST:5783` | [besticon](https://github.com/mat/besticon) with persistent nginx caching |
+| 🧠 `localai` | `https://HOST:5784` | Optional [LocalAI](https://github.com/mudler/LocalAI) inference API |
+| ⚡ `proxy` | `127.0.0.1:5785` / tailnet | Optional [ArchiveBox Proxy](https://github.com/ArchiveBox/archivebox-proxy) cache |
+| 🔎 `search_backend_sonic` | `127.0.0.1:5786` | Optional shared-index deployment example |
+| 🌐 `tailscale` | Tailnet | Optional exit node and private proxy access |
 
-The default enables every installed hub plugin with services outside an optional
-Compose profile. Use `HUB_PLUGINS=statuspage,tlsnotary,favicon` to limit discovery.
-Use `HUB_PROFILES=localai,proxy,tailscale` to enable optional services. Include
-`proxy` when enabling `tailscale`. See `.env.example` for configuration.
+- **Defaults:** every installed hub plugin with services outside an optional Compose profile.
+- **Choose plugins:** `HUB_PLUGINS=statuspage,tlsnotary,favicon`.
+- **Enable optional services:** `HUB_PROFILES=localai,proxy,tailscale`; include `proxy` with `tailscale`.
+- **All settings:** [.env.example](.env.example).
 
-Point existing clients at these endpoints:
+**🔏 TLSNotary — the verification UI, served by the hub**
 
-- TLSNotary: set `TLSNOTARY_VERIFIER_URL=https://HOST:5781`, enable
-  `TLSNOTARY_ENABLED`, and set `TLSNOTARY_TRUSTED_KEY` to the public key returned
-  by `/key`, obtained over a trusted connection. Preserve your old signing key
-  when migrating an existing service.
-- Favicon: set `FAVICON_PROVIDER=https://HOST:5783/icon?url={}&size=64` to use
-  the hub's besticon service instead of the default Google fallback.
-- LocalAI: set `LOCALAI_API_KEY` before enabling its profile, install a model in
-  LocalAI, then configure an OpenAI-compatible client to use
-  `https://HOST:5784/v1` with that key and the installed model name. Model storage
-  persists in the plugin's `data/` directory. OpenCode and Stagehand support
-  compatible endpoints; clients requiring other API protocols need their own
-  supported LocalAI integration.
-- Sonic: enable `search_backend_sonic` and set `SONIC_CHANNEL__AUTH_PASSWORD`.
-  This is an infrastructure example only. Cross-server search still needs
-  server ownership/permalinks and remote snapshot URL/UUID handling throughout
-  ArchiveBox's UI, CLI and API. See the plugin's `hub/README.md`.
+[![TLSNotary homepage running behind the hub, with local receipt and response file selection.](assets/screenshots/tlsnotary.jpg)](assets/screenshots/tlsnotary.jpg)
 
-The proxy uses a 24-hour cache TTL, disables recording and archive replay, and
-keys entries on all end-to-end request headers, including Cookie and
-Authorization. Header-respecting mode rejects private/no-store and Set-Cookie
-responses, including previously stored entries. It blocks private upstream
-addresses. The unauthenticated proxy binds only to host loopback; use Tailscale
-or an SSH tunnel for remote workers. Export and trust its public CA before
-proxying HTTPS:
+- Set `TLSNOTARY_VERIFIER_URL=https://HOST:5781` and enable `TLSNOTARY_ENABLED`.
+- Set `TLSNOTARY_TRUSTED_KEY` to the public key returned by `/key`, obtained over a trusted connection.
+- Preserve the existing signing key when migrating a verifier.
+
+<details>
+<summary>▶️ TLSNotary's interactive protocol guide</summary>
+
+[![TLSNotary's built-in interactive guide showing the client, website server, verifier, and assembled signature package.](assets/screenshots/tlsnotary-protocol.jpg)](assets/screenshots/tlsnotary-protocol.jpg)
+
+The running UI includes a playable, scrubbable explanation of the TLSNotary exchange. This screenshot shows the educational guide, not a newly captured proof.
+
+</details>
+
+**🖼️ Favicon lookup + 📊 service status**
+
+<table>
+<tr>
+<td width="50%"><a href="assets/screenshots/favicon.jpg"><img src="assets/screenshots/favicon.jpg" alt="Running besticon service showing icons discovered on github.com." width="100%" /></a></td>
+<td width="50%"><a href="assets/screenshots/status.jpg"><img src="assets/screenshots/status.jpg" alt="Running Gatus dashboard showing real checks for the hub's three default services." width="100%" /></a></td>
+</tr>
+<tr><td>Real GitHub icon discovery through besticon.</td><td>Generated checks, latency, and recorded uptime history.</td></tr>
+</table>
+
+- **Favicon:** set `FAVICON_PROVIDER=https://HOST:5783/icon?url={}&size=64` to replace the Google fallback.
+- **Status:** public HTTP endpoints are checked at their advertised URLs. LocalAI gets a TCP reachability check; private TCP services are checked inside Docker. Gatus stores its SQLite history in the statuspage plugin's `data/`.
+
+<details>
+<summary>🧠 Configure LocalAI</summary>
+
+- Set `LOCALAI_API_KEY`, then enable the `localai` profile.
+- Install a model in LocalAI; model storage persists in the plugin's `data/` directory.
+- Point an OpenAI-compatible client at `https://HOST:5784/v1`, using that API key and model name.
+- OpenCode and Stagehand support compatible endpoints; other API protocols need their supported LocalAI integration.
+
+</details>
+
+<details>
+<summary>⚡ Share the proxy cache between workers</summary>
+
+- **24-hour cache TTL**, recording and archive replay disabled.
+- **Separate sessions:** cache keys include all end-to-end request headers, including Cookie and Authorization.
+- **Respect upstream restrictions:** private/no-store and Set-Cookie responses are rejected, including previously stored entries.
+- **Private access:** public upstream addresses only; the unauthenticated listener binds to host loopback. Use Tailscale or an SSH tunnel for remote workers.
+- **HTTPS clients:** export and trust the proxy's public CA:
 
 ```bash
 docker compose -p archivebox-hub-plugins -f data/compose.json exec -T proxy \
@@ -99,20 +143,32 @@ docker compose -p archivebox-hub-plugins -f data/compose.json exec -T proxy \
 HTTPS_PROXY=http://127.0.0.1:5785 curl --cacert proxy-ca.pem https://news.ycombinator.com/
 ```
 
+</details>
+
+<details>
+<summary>🔎 Shared Sonic index example</summary>
+
+- Enable `search_backend_sonic` and set `SONIC_CHANNEL__AUTH_PASSWORD`.
+- This is an infrastructure example. Cross-server search still needs ownership/permalinks and remote snapshot URL/UUID handling in ArchiveBox's UI, CLI, and API.
+- See the [Sonic hub README](https://github.com/ArchiveBox/abx-plugins/blob/main/abx_plugins/plugins/search_backend_sonic/hub/README.md).
+
+</details>
+
 ## Tailscale
 
-Enable `HUB_PROFILES=proxy,tailscale` and configure the Tailscale plugin's auth
-settings before restarting. Its persisted identity joins your tailnet and
-advertises an exit node. Approve exit-node routes in the Tailscale admin console
-and allow the intended users in your tailnet policy. The private proxy is
-available on the hub's Tailscale address at port 5785; clients can use it without
-selecting the hub as their exit node. Exit-node routing and HTTP proxy caching
-are separate choices. See the plugin's `hub/README.md` for enrollment and client
-commands.
+[![ArchiveBox shares a local Tailscale container's network and DNS; outbound traffic travels through the hub exit node to the internet. HTTP caching is configured separately.](assets/tailscale.svg)](assets/tailscale.svg)
 
-To route a personal ArchiveBox server's archiving traffic through the hub exit
-node, use this **17-line** `docker-compose.yml` on that server. Set `TS_AUTHKEY`
-and `HUB_EXIT_NODE` (the approved hub's Tailscale name or IP) in its environment:
+**On the hub:**
+
+- Enable `HUB_PROFILES=proxy,tailscale` and configure Tailscale enrollment.
+- Approve the advertised exit node in the Tailscale admin console; allow the intended users in your tailnet policy.
+- The proxy is reachable at the hub's Tailscale address on **port 5785**, even without selecting it as an exit node.
+- Enrollment and worker commands: [Tailscale hub README](https://github.com/ArchiveBox/abx-plugins/blob/main/abx_plugins/plugins/tailscale/hub/README.md).
+
+**On your personal ArchiveBox server — 17 lines:**
+
+- Set `TS_AUTHKEY` and `HUB_EXIT_NODE` to the approved hub's Tailscale name or IP.
+- Save this as `docker-compose.yml` and run `docker compose up -d`.
 
 ```yaml
 services:
@@ -134,60 +190,54 @@ services:
     volumes: ["./data:/data"]
 ```
 
-Open `http://localhost:5797` for ArchiveBox. Ports belong on the Tailscale
-container because ArchiveBox shares its network namespace. Tailscale also
-supplies DNS through the selected exit node. This routes traffic through the
-hub; configure `HTTP_PROXY`/`HTTPS_PROXY` separately to use its HTTP cache.
+- **Open ArchiveBox:** `http://localhost:5797`.
+- **Shared network:** publish ports on the Tailscale container; ArchiveBox uses `network_mode: service:tailscale`.
+- **DNS and routing:** Tailscale supplies DNS through the selected exit node.
+- **Optional caching:** set `HTTP_PROXY` / `HTTPS_PROXY` separately to use the hub's HTTP cache.
 
 ## Ingress and plugin discovery
 
-The controller uses the installed `abx_plugins.get_plugins_dir()` API. It copies
-packaged hub assets into `data/plugins/<plugin>/hub/`, preserves runtime state,
-and asks Docker Compose to resolve each enabled fragment. Standard Compose
-`profiles`, `ports`, `networks`, `volumes`, and OCI title/source labels provide
-the deployment information; there is no second plugin manifest.
-
-An HTTP service declares a long-form Compose port with `app_protocol: http`,
-its container `target`, and a stable `published` port. nginx terminates TLS on
-that port and preserves the upstream's root path and WebSockets. Plugins can
-therefore use services that do not support subpaths. Ports 5780–5784 and
-5790–5799 are published by the supplied gateway; 5785–5789 are reserved for
-private TCP services. New HTTP plugins should choose a free port in 5790–5799.
-Duplicate service names and ports fail before startup. Only HTTP entrypoint
-services join the gateway network; TLSNotary's verifier remains isolated.
-
-Gatus checks public HTTP endpoints at their advertised URLs. Authenticated
-LocalAI uses a TCP connection check; private TCP services are checked inside
-the Docker network. These connection checks measure reachability, not inference
-correctness or search results. Gatus retains its SQLite history under the
-statuspage plugin's `data/`. The homepage's `services.json` and Gatus's config
-are regenerated together; do not edit the generated copies.
-
-The controller mounts the Docker socket to launch plugin containers. Treat
-installed plugins as trusted server code: they have Compose-level access to
-the Docker host. The checkout is mounted at the same absolute path inside the
-controller so Docker bind mounts resolve correctly. Always `cd` into the
-checkout before invoking Compose.
-
-Each service keeps its dedicated port. To additionally serve it on its own
-domain, set its URL in `.env`; the same nginx route then listens on port 443
-for that hostname, and Let's Encrypt includes it in the hub certificate:
+**🔒 Dedicated ports, optional separate domains**
 
 ```dotenv
 HUB_BASE_URL=https://hub.archivebox.io
 HUB_SERVICE_URLS={"tlsnotary":"https://tlsnotary.archivebox.io","favicon":"https://favicon.archivebox.io"}
 ```
 
-Both `https://hub.archivebox.io:5781` and `https://tlsnotary.archivebox.io`
-reach TLSNotary. Point every configured hostname's DNS at this hub and allow
-port 80 for certificate validation. The domain handling reuses the port routes
-and adds fewer than 100 lines of code.
+| Both URLs reach the same service | |
+| --- | --- |
+| `https://hub.archivebox.io:5781` | `https://tlsnotary.archivebox.io` |
+| `https://hub.archivebox.io:5783` | `https://favicon.archivebox.io` |
 
-For Cloudflare Tunnel, copy the commented `argo` service in `docker-compose.yml`,
-set `HUB_TLS=off` and `HUB_BIND=127.0.0.1`, and create your own tunnel credentials.
-The example follows the checked-in Cabbage production cloudflared service.
-A tunnel routes hostnames, so give root-only services separate hostnames and
-set their advertised URLs in `.env`:
+- Point every configured hostname's DNS at the hub; allow port 80 for certificate validation.
+- nginx keeps each dedicated port and adds port 443 for the service hostname.
+- Let's Encrypt includes those hostnames in the hub certificate.
+- Domain handling reuses the port routes in fewer than 100 added lines.
+
+<details>
+<summary>📦 How plugin discovery works</summary>
+
+1. Find deployments through `abx_plugins.get_plugins_dir()`.
+2. Copy packaged assets into `data/plugins/<plugin>/hub/`, preserving runtime state.
+3. Resolve enabled Compose fragments using their standard profiles, ports, networks, volumes, and OCI title/source labels.
+4. Generate nginx routes, homepage links, `services.json`, and Gatus checks together.
+
+- HTTP entrypoints declare long-form `ports` with `app_protocol: http`, a container `target`, and stable `published` port.
+- nginx preserves root paths and WebSockets for services that cannot run under subpaths.
+- Public HTTP ports: **5780–5784** and **5790–5799**. Private TCP ports: **5785–5789**. New HTTP plugins should choose a free port in 5790–5799.
+- Duplicate names/ports fail before startup. Only HTTP entrypoints join the gateway network; the TLSNotary verifier stays isolated.
+- Generated files are refreshed on restart. Install new deployments by rebuilding the controller with an updated plugin revision.
+- The controller mounts the Docker socket: installed plugins are trusted server code with Compose-level host access.
+- Always `cd` into the checkout before using Compose; it is mounted at the same absolute path inside the controller.
+
+</details>
+
+<details>
+<summary>☁️ Alternative: Cloudflare Tunnel</summary>
+
+- Uncomment the `argo` service in [docker-compose.yml](docker-compose.yml), based on the checked-in Cabbage configuration.
+- Create your own tunnel credentials; give root-only services separate hostnames.
+- Set the advertised URLs and keep the local gateway on loopback:
 
 ```dotenv
 HUB_BASE_URL=https://hub.yourdomain.com
@@ -212,15 +262,24 @@ ingress:
   - service: http_status:404
 ```
 
-For local development, use `HUB_BASE_URL=http://hub.localhost` and `HUB_TLS=off`.
-Public status checks require a hostname reachable from the Gatus container;
-`.localhost` addresses resolve to that container rather than your host.
+</details>
+
+<details>
+<summary>Local development and status checks</summary>
+
+- Set `HUB_BASE_URL=http://hub.localhost` and `HUB_TLS=off` for local development.
+- Gatus must resolve the advertised hostname to nginx. `.localhost` resolves inside each container; use a reachable hostname or a Docker network alias for container-to-gateway checks.
+- The screenshots use the host's `walnut.local` name with the same Docker network alias on nginx. They show actual service responses and retained check history.
+- TCP checks establish reachability; verify inference/search behavior separately.
+
+</details>
 
 ## Upgrades and migration
 
-Back up `.env` and `data/`, especially TLSNotary's signing key, the proxy CA,
-Tailscale identity and status history. To refresh the controller and installed
-plugin library, set `ABX_PLUGINS_REF` to a reviewed abx-plugins commit or tag:
+**💾 Back up `.env` and `data/`** — especially the TLSNotary signing key, proxy CA, Tailscale identity, and status history.
+
+- Set `ABX_PLUGINS_REF` to a reviewed abx-plugins commit or tag.
+- Refresh the controller and installed library:
 
 ```bash
 git pull --ff-only
@@ -228,20 +287,17 @@ docker compose build --pull hub
 docker compose up -d --force-recreate hub nginx
 ```
 
-The hub uses a separate Compose project named `<project>-plugins` for discovered
-services. `docker compose down` gracefully removes them with the controller;
-`docker compose exec hub archivebox-hub down` also removes their containers.
-Neither command deletes bind-mounted data. Abruptly killing the controller does
-not stop sibling containers; inspect them with
-`docker compose -p archivebox-hub-plugins -f data/compose.json ps`.
+- **Stop/remove containers:** `docker compose down` also removes the plugin containers through graceful controller shutdown.
+- **Remove plugins directly:** `docker compose exec hub archivebox-hub down`.
+- **Keep your data:** neither command deletes bind-mounted state; upgrades preserve signing keys and plugin data.
+- **After an abrupt controller exit:** inspect remaining containers with `docker compose -p archivebox-hub-plugins -f data/compose.json ps`.
 
-When migrating the existing TLSNotary service, copy its `state/signing.pem` into
-`data/plugins/tlsnotary/hub/state/signing.pem` with its existing owner/mode before
-the first start, and keep its trusted public key unchanged. Retain the old
-hostname through your ingress configuration until clients have switched. This
-repository does not change the deployed `tlsnotary.archivebox.io` service or its
-DNS automatically.
+<details>
+<summary>Migrate an existing TLSNotary service</summary>
 
-The hub discovers new plugin deployments after rebuilding and restarting. It
-regenerates routes, homepage links and status checks; it never regenerates
-existing signing keys or deletes plugin data on upgrades.
+- Copy `state/signing.pem` to `data/plugins/tlsnotary/hub/state/signing.pem` **before the first start**, retaining its owner/mode.
+- Keep the trusted public key unchanged.
+- Retain the old hostname through ingress until clients switch.
+- Deployment and DNS changes are separate from cloning this repository; the existing public TLSNotary service is not changed automatically.
+
+</details>
