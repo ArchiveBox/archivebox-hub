@@ -113,7 +113,7 @@ Set hub variables in `/opt/archivebox.hub/.env`, then run `docker compose up -d 
 | [🔎 `search_backend_sonic`](#-search_backend_sonic) | TCP `5786` | Default |
 | [📊 `gatus`](#-gatus) | HTTPS `5780` | Default |
 | [🌐 `tailscale`](#tailscale) | Tailnet exit node | Default |
-| [🖼️ `favicon`](#-favicon) | HTTPS `5783` | Default |
+| [🖼️ `favicon`](#favicon) | HTTPS `5783` | Default |
 | ... | ... | ... |
 
 ## 🔏 `tlsnotary`
@@ -361,6 +361,8 @@ services:
 
 - Open ArchiveBox at `http://localhost:5797`; publish its port on the sidecar that owns the shared network.
 - Tailscale supplies exit-node routing and DNS; explicit HTTP caching uses the proxy configuration above.
+
+<a id="favicon"></a>
 
 ## 🖼️ `favicon`
 
