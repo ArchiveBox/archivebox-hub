@@ -16,7 +16,7 @@ TLSNotary · Favicons · LocalAI · Caching proxy · Tailscale
 
 </div>
 
-[![ArchiveBox Servers A, B, and C connect to one ArchiveBox Hub and its shared plugins.](assets/overview.svg?v=2)](assets/overview.svg)
+[![ArchiveBox Servers A, B, and C connect to one ArchiveBox Hub and its shared plugins.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/83d1a4cdcfb557fa7cdfd974f75d926493c55bdd/assets/overview.svg)](assets/overview.svg)
 
 - 📦 **Plugin-owned services:** discovered from `abx_plugins/plugins/<name>/hub/docker-compose.yml` in the installed [abx-plugins](https://github.com/ArchiveBox/abx-plugins) library.
 - 🔒 **HTTPS ingress:** nginx + Let's Encrypt, dedicated service ports, optional separate domains, and WebSocket support.
