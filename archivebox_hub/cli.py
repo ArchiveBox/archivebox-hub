@@ -294,7 +294,7 @@ def render(
         f'<li><div class="service"><a class="name" href="{html.escape(e["url"], quote=True)}">{html.escape(e["title"])}</a><a class="url" href="{html.escape(e["url"], quote=True)}">{html.escape(e["url"])}</a></div><a class="source" href="{html.escape(e["source"], quote=True)}">GitHub</a></li>'
         for e in endpoints
     )
-    status = next((e for e in endpoints if e["plugin"] == "statuspage"), None)
+    status = next((e for e in endpoints if e["plugin"] == "gatus"), None)
     iframe = (
         f'<iframe title="Service status" src="{html.escape(status["url"], quote=True)}" loading="lazy"></iframe>'
         if status

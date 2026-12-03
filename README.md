@@ -6,7 +6,7 @@
 
 **Shared services for your ArchiveBox servers and capture workers.**
 
-TLSNotary · Favicons · LocalAI · Caching proxy · Tailscale
+TLSNotary · Favicons · LocalAI · Proxy · Sonic · Gatus · Tailscale
 
 [Get started](#initial-setup) · [Services](#services) · [Tailscale setup](#tailscale) · [Ports & domains](#ingress-and-plugin-discovery)
 
@@ -44,13 +44,13 @@ docker compose up
 [+] Starting ArchiveBox hub server...
     + Nginx gateway listening on https://hub.archivebox.io
     + Favicon listening on https://hub.archivebox.io:5783
-    + Status listening on https://hub.archivebox.io:5780
+    + Gatus listening on https://hub.archivebox.io:5780
     + TLSNotary listening on https://hub.archivebox.io:5781
 ```
 
 **🖥️ The hub, running in Docker** — service links and an embedded status page.
 
-[![Running ArchiveBox Hub homepage with Favicon, Status, TLSNotary, and embedded Gatus checks.](assets/screenshots/hub.jpg)](assets/screenshots/hub.jpg)
+[![Running ArchiveBox Hub homepage with Favicon, Gatus, TLSNotary, and embedded Gatus checks.](assets/screenshots/hub.jpg)](assets/screenshots/hub.jpg)
 
 <sub>Real local deployment on `walnut.local`, captured December 3, 2026. Screenshots retain the recorded startup/check history.</sub>
 
@@ -75,7 +75,7 @@ docker compose run --rm --no-deps hub archivebox-hub --version
 
 | Service | Endpoint | What it provides |
 | --- | --- | --- |
-| 📊 `statuspage` | `https://HOST:5780` | Gatus uptime and response-time history |
+| 📊 `gatus` | `https://HOST:5780` | Gatus uptime and response-time history |
 | 🔏 `tlsnotary` | `https://HOST:5781` | Verifier, signing gateway, and receipt viewer |
 | 🖼️ `favicon` | `https://HOST:5783` | [besticon](https://github.com/mat/besticon) with persistent nginx caching |
 | 🧠 `localai` | `https://HOST:5784` | Optional [LocalAI](https://github.com/mudler/LocalAI) inference API |
@@ -84,7 +84,7 @@ docker compose run --rm --no-deps hub archivebox-hub --version
 | 🌐 `tailscale` | Tailnet | Optional exit node and private proxy access |
 
 - **Defaults:** every installed hub plugin with services outside an optional Compose profile.
-- **Choose plugins:** `HUB_PLUGINS=statuspage,tlsnotary,favicon`.
+- **Choose plugins:** `HUB_PLUGINS=gatus,tlsnotary,favicon`.
 - **Enable optional services:** `HUB_PROFILES=localai,proxy,tailscale`; include `proxy` with `tailscale`.
 - **All settings:** [.env.example](.env.example).
 
@@ -116,7 +116,7 @@ The running UI includes a playable, scrubbable explanation of the TLSNotary exch
 </table>
 
 - **Favicon:** set `FAVICON_PROVIDER=https://HOST:5783/icon?url={}&size=64` to replace the Google fallback.
-- **Status:** public HTTP endpoints are checked at their advertised URLs. LocalAI gets a TCP reachability check; private TCP services are checked inside Docker. Gatus stores its SQLite history in the statuspage plugin's `data/`.
+- **Status:** public HTTP endpoints are checked at their advertised URLs. LocalAI gets a TCP reachability check; private TCP services are checked inside Docker. Gatus stores its SQLite history in the gatus plugin's `data/`.
 
 <details>
 <summary>🧠 Configure LocalAI</summary>
@@ -243,7 +243,7 @@ HUB_SERVICE_URLS={"tlsnotary":"https://tlsnotary.archivebox.io","favicon":"https
 HUB_BASE_URL=https://hub.yourdomain.com
 HUB_TLS=off
 HUB_BIND=127.0.0.1
-HUB_SERVICE_URLS={"statuspage":"https://status.hub.yourdomain.com","tlsnotary":"https://tlsnotary.hub.yourdomain.com","favicon":"https://icons.hub.yourdomain.com"}
+HUB_SERVICE_URLS={"gatus":"https://status.hub.yourdomain.com","tlsnotary":"https://tlsnotary.hub.yourdomain.com","favicon":"https://icons.hub.yourdomain.com"}
 ```
 
 ```yaml
@@ -279,6 +279,7 @@ ingress:
 **💾 Back up `.env` and `data/`** — especially the TLSNotary signing key, proxy CA, Tailscale identity, and status history.
 
 - Set `ABX_PLUGINS_REF` to a reviewed abx-plugins commit or tag.
+- Upgrading the initial `statuspage` deployment: stop the hub, move `data/plugins/statuspage` to `data/plugins/gatus`, and replace `statuspage` with `gatus` in `.env` to retain uptime history.
 - Refresh the controller and installed library:
 
 ```bash

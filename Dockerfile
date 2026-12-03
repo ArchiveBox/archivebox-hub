@@ -5,7 +5,7 @@ COPY --from=docker /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker /usr/local/libexec/docker/cli-plugins /usr/local/libexec/docker/cli-plugins
 COPY --from=uv /uv /usr/local/bin/uv
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
-ARG ABX_PLUGINS_REF=892ae853
+ARG ABX_PLUGINS_REF=a074ad29
 RUN uv pip install --system "abx-plugins @ git+https://github.com/ArchiveBox/abx-plugins.git@${ABX_PLUGINS_REF}"
 COPY . /app
 RUN uv pip install --system /app

@@ -40,8 +40,8 @@ def test_default_services_and_url_changes_preserve_state(tmp_path):
     result = generate(tmp_path)
     assert result.returncode == 0, result.stderr
     endpoints = json.loads(result.stdout)
-    assert {e["plugin"] for e in endpoints} == {"favicon", "statuspage", "tlsnotary"}
-    state = tmp_path / "data/plugins/statuspage/hub/data/history"
+    assert {e["plugin"] for e in endpoints} == {"favicon", "gatus", "tlsnotary"}
+    state = tmp_path / "data/plugins/gatus/hub/data/history"
     state.parent.mkdir(parents=True, exist_ok=True)
     state.write_text("persisted service history\n")
     result = generate(
