@@ -1,0 +1,70 @@
+name: archivebox-hub
+services:
+  hub:
+    build:
+      context: .
+      args:
+        ABX_PLUGINS_REF: ${ABX_PLUGINS_REF:-892ae853}
+    restart: unless-stopped
+    init: true
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HUB_BASE_URL: ${HUB_BASE_URL:?Set HUB_BASE_URL in .env}
+      HUB_ROOT: ${PWD}
+      PWD: ${PWD}
+      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-archivebox-hub}
+    # Compose must resolve plugin bind mounts identically inside and outside
+    # the controller. Always run this file from the checkout directory.
+    working_dir: ${PWD}
+    volumes:
+      - ${PWD}:${PWD}
+      - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test: [CMD, archivebox-hub, ready]
+      interval: 2s
+      timeout: 2s
+      retries: 60
+    stop_grace_period: 60s
+    mem_limit: 512m
+    cpus: 1
+  nginx:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    depends_on:
+      hub:
+        condition: service_healthy
+    ports:
+      - "${HUB_BIND:-0.0.0.0}:80:80"
+      - "${HUB_BIND:-0.0.0.0}:443:443"
+      - "${HUB_BIND:-0.0.0.0}:5780-5784:5780-5784"
+      - "${HUB_BIND:-0.0.0.0}:5790-5799:5790-5799"
+    volumes:
+      - ./data/nginx:/etc/nginx/conf.d:ro
+      - ./data/static:/usr/share/nginx/html:ro
+      - ./data/acme:/var/www/acme:ro
+      - ./data/letsencrypt:/etc/letsencrypt:ro
+    mem_limit: 128m
+    cpus: 0.5
+  certbot:
+    image: certbot/certbot:v5.1.0
+    profiles: [certificates]
+    volumes:
+      - ./data/acme:/var/www/acme
+      - ./data/letsencrypt:/etc/letsencrypt
+
+  # Alternative ingress, following Cabbage's /opt/archivebox.demo stack:
+  # set HUB_TLS=off, HUB_BASE_URL=https://hub.yourdomain.com, HUB_BIND=127.0.0.1.
+  # Create tunnel credentials and etc/cloudflared/config.yml, then uncomment:
+  # argo:
+  #   image: cloudflare/cloudflared:2026.10.3
+  #   command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
+  #   volumes:
+  #     - ./etc/cloudflared:/etc/cloudflared:ro
+  #   restart: unless-stopped
+  #   depends_on: [nginx]
+  #   cpus: 0.5
+  #   mem_limit: 256m
+  # Route the hub hostname to http://nginx:80 and separate plugin hostnames to
+  # http://nginx:5781, :5783, etc. Cloudflare Tunnel doesn't publish these ports.
