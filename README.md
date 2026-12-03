@@ -6,7 +6,7 @@
 
 **Shared services for a fleet of ArchiveBox servers.**
 
-TLSNotary · Favicons · LocalAI · Proxy · Sonic · Gatus · Tailscale
+TLSNotary · Favicons · LocalAI · Proxy · Sonic · Gatus · Tailscale · ...
 
 [Get started](#initial-setup) · [Services](#services) · [Tailscale setup](#tailscale) · [Ports & domains](#ingress-and-plugin-discovery)
 
@@ -16,11 +16,11 @@ TLSNotary · Favicons · LocalAI · Proxy · Sonic · Gatus · Tailscale
 
 </div>
 
-ArchiveBox users run individual servers that capture and store web pages and provide the UI, API, and CLI for daily use. Some features work better as common services shared by a fleet: content attestation, AI inference, cached requests, search, VPN access, and favicon lookup.
+ArchiveBox users run individual servers that capture and store web pages and provide the UI, API, and CLI for daily use. Some services make more sense to run on a separate server shared by a fleet, for example: the TLSNotary verifier, AI inference, VPN / caching proxy services, centralized search indexes, and others...
 
 ArchiveBox Hub packages these shared components from [abx-plugins](https://github.com/ArchiveBox/abx-plugins) into one deployment. A fleet can use public services where available, or self-host the stack for more privacy and control while each ArchiveBox server keeps its own archives.
 
-[![ArchiveBox Servers A, B, and C connect to one ArchiveBox Hub and its shared plugins.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/d6d8f67be5ee13317a169702028cb6c83ca0466d/assets/overview.svg)](assets/overview.svg)
+[![ArchiveBox Servers A, B, and C connect to one ArchiveBox Hub and its shared plugins.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/1d4dc759f9c235a352341b8f312f1c65d3449981/assets/overview.svg)](assets/overview.svg)
 
 ## Initial setup
 
@@ -39,17 +39,25 @@ docker compose up
 - First start builds the controller, pulls plugin images, generates signing keys, and obtains HTTPS certificates.
 - Use `docker compose up -d` to run in the background; persistent state lives under `data/`.
 
+**Example service summary with the optional profiles configured and enabled:**
+
 ```text
 [+] Starting ArchiveBox hub server...
     + Nginx gateway listening on https://hub.archivebox.io
-    + Favicon listening on https://hub.archivebox.io:5783
-    + Gatus listening on https://hub.archivebox.io:5780
     + TLSNotary listening on https://hub.archivebox.io:5781
+    + LocalAI listening on https://hub.archivebox.io:5784
+    + ArchiveBox Proxy listening on http://archivebox-hub:5785 (tailnet)
+    + ArchiveBox Proxy WireGuard listening on wireguard://hub.archivebox.io:5787
+    + Sonic listening on tcp://127.0.0.1:5786
+    + Gatus listening on https://hub.archivebox.io:5780
+    + Tailscale exit node advertised as archivebox-hub
+    + Favicon listening on https://hub.archivebox.io:5783
+    + ...
 ```
 
-[![Running ArchiveBox Hub homepage with Favicon, Gatus, TLSNotary, and embedded status checks.](assets/screenshots/hub.jpg)](assets/screenshots/hub.jpg)
+[![Running ArchiveBox Hub homepage and embedded status checks.](assets/screenshots/hub.jpg)](assets/screenshots/hub.jpg)
 
-<sub>Real Docker deployment on `walnut.local`, captured December 3, 2026.</sub>
+<sub>Real Docker deployment on `walnut.local`, captured December 3, 2026; additional plugin deployments can be enabled...</sub>
 
 ```bash
 docker compose exec hub archivebox-hub --version
@@ -69,11 +77,11 @@ Set hub variables in `/opt/archivebox.hub/.env`, then run `docker compose up -d 
 
 #### `HUB_PLUGINS`
 
-- **Default:** unset (all installed hub plugins) · Set a comma-separated list such as `gatus,tlsnotary,favicon` to restrict which plugin deployments are loaded.
+- **Default:** unset (all installed hub plugins) · Set a comma-separated selection from `tlsnotary`, `localai`, `proxy`, `search_backend_sonic`, `gatus`, `tailscale`, `favicon`, ... to restrict which plugin deployments are loaded.
 
 #### `HUB_PROFILES`
 
-- **Default:** unset · Enable optional services with `localai`, `proxy`, `proxy-wireguard`, `search_backend_sonic`, or `tailscale`, separated by commas; include `proxy` whenever enabling `tailscale`.
+- **Default:** unset · Enable optional services with `localai`, `proxy`, `proxy-wireguard`, `search_backend_sonic`, `tailscale`, ... separated by commas; include `proxy` whenever enabling `tailscale`.
 
 #### `HUB_SERVICE_URLS`
 
@@ -110,6 +118,7 @@ Set hub variables in `/opt/archivebox.hub/.env`, then run `docker compose up -d 
 | [📊 `gatus`](#-gatus) | HTTPS `5780` | Default |
 | [🌐 `tailscale`](#tailscale) | Tailnet; proxy TCP `5785` | `proxy,tailscale` profiles |
 | [🖼️ `favicon`](#-favicon) | HTTPS `5783` | Default |
+| ... | ... | ... |
 
 ## 🔏 `tlsnotary`
 
@@ -242,7 +251,7 @@ archivebox:
 ```
 
 - All capture tools use the sidecar’s routes through their ordinary sockets.
-- Verified with real title, wget, and screenshot captures of Hacker News, with TLS verification enabled; repeated assets and separate cookie sessions exercised the cache.
+- Verified with real ArchiveBox captures of Hacker News, including saved HTML and screenshots, with TLS verification enabled; repeated assets and separate cookie sessions exercised the cache.
 
 ### HTTP proxy client
 
@@ -366,6 +375,8 @@ Fetch and cache website icons through a self-hosted [besticon](https://github.co
 
 - **ArchiveBox · Default:** `https://www.google.com/s2/favicons?domain={}&format=ico` · Set `https://HOST:5783/icon?url={}&size=64` on capturing servers to use the hub when Chrome does not find an icon; `{}` is replaced with the domain.
 
+...
+
 ## Ingress and plugin discovery
 
 ### Dedicated ports and separate domains
@@ -373,12 +384,14 @@ Fetch and cache website icons through a self-hosted [besticon](https://github.co
 ```dotenv
 HUB_BASE_URL=https://hub.archivebox.io
 HUB_SERVICE_URLS={"tlsnotary":"https://tlsnotary.archivebox.io","favicon":"https://favicon.archivebox.io"}
+# ... add other service domains to the same JSON object.
 ```
 
 | Dedicated port | Additional hostname |
 | --- | --- |
 | `https://hub.archivebox.io:5781` | `https://tlsnotary.archivebox.io` |
 | `https://hub.archivebox.io:5783` | `https://favicon.archivebox.io` |
+| ... | ... |
 
 - Point all configured hostnames at the hub and allow port 80 for certificate validation.
 - nginx retains each dedicated port and adds port 443 for the separate hostname; Let’s Encrypt covers those hostnames in the hub certificate.
@@ -408,6 +421,7 @@ HUB_BASE_URL=https://hub.example.org
 HUB_TLS=off
 HUB_BIND=127.0.0.1
 HUB_SERVICE_URLS={"gatus":"https://status.hub.example.org","tlsnotary":"https://tlsnotary.hub.example.org","favicon":"https://icons.hub.example.org"}
+# ... add other service domains to the same JSON object.
 ```
 
 ```yaml
@@ -423,6 +437,7 @@ ingress:
     service: http://nginx:5781
   - hostname: icons.hub.example.org
     service: http://nginx:5783
+  # ... add other plugin hostnames above the final catch-all.
   - service: http_status:404
 ```
 
