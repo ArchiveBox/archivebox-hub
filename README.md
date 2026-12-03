@@ -34,30 +34,30 @@ docker compose up
 ```
 
 - Replace `hub.archivebox.io` with the hub's hostname and point DNS at the server.
-- Open TCP **80**, **443**, and the enabled service ports; WireGuard additionally uses **UDP 5787**.
+- Open TCP **80**, **443**, and the enabled service ports; the proxy’s WireGuard listener additionally uses **UDP 5787**.
 - Allow at least **4 GiB RAM** for TLSNotary plus the OS; inference models need additional memory and disk.
 - First start builds the controller, pulls plugin images, generates signing keys, and obtains HTTPS certificates.
 - Use `docker compose up -d` to run in the background; persistent state lives under `data/`.
 
-**Example service summary with the plugins configured and enabled:**
+**Example service summary (all installed plugins are enabled by default):**
 
 ```text
 [+] Starting ArchiveBox hub server...
     + Nginx gateway listening on https://hub.archivebox.io
     + TLSNotary listening on https://hub.archivebox.io:5781
     + LocalAI listening on https://hub.archivebox.io:5784
-    + ArchiveBox Proxy listening on http://archivebox-hub:5785 (tailnet)
+    + ArchiveBox Proxy listening on tcp://127.0.0.1:5785
     + ArchiveBox Proxy WireGuard listening on wireguard://hub.archivebox.io:5787
     + Sonic listening on tcp://127.0.0.1:5786
     + Gatus listening on https://hub.archivebox.io:5780
-    + Tailscale exit node advertised as archivebox-hub
+    + Tailscale available at https://login.tailscale.com/admin/machines
     + Favicon listening on https://hub.archivebox.io:5783
     + ...
 ```
 
-[![Running ArchiveBox Hub homepage and embedded status checks.](assets/screenshots/hub.jpg)](assets/screenshots/hub.jpg)
+[![Running ArchiveBox Hub homepage and embedded status checks.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/51fe8bb9e9bcf27d128add4f8974b86005b87c69/assets/screenshots/hub.jpg)](assets/screenshots/hub.jpg)
 
-<sub>Real Docker deployment on `walnut.local`, captured December 3, 2026; additional plugin deployments can be enabled...</sub>
+<sub>Real Docker deployment on `walnut.local`, captured December 3, 2026; plugin deployments are discovered automatically...</sub>
 
 ```bash
 docker compose exec hub archivebox-hub --version
@@ -77,7 +77,7 @@ Set hub variables in `/opt/archivebox.hub/.env`, then run `docker compose up -d 
 
 #### `HUB_PLUGINS_ENABLED`
 
-- **Default:** unset or blank (plugins with default services: `gatus`, `tlsnotary`, `favicon`, ...). Set the complete comma-separated list of installed plugins to run; see [Services](#services) for names. Include `proxy` with `tailscale`, and configure credentials for each selected plugin.
+- **Default:** all installed hub plugins, including future additions. Leave unset or blank to run all of them, or set a complete comma-separated list to run a subset; see [Services](#services) for names.
 
 #### `HUB_SERVICE_URLS`
 
@@ -97,7 +97,7 @@ Set hub variables in `/opt/archivebox.hub/.env`, then run `docker compose up -d 
 
 #### `ABX_PLUGINS_REF`
 
-- **Default:** [`15958060`](https://github.com/ArchiveBox/abx-plugins/commit/15958060) · Set a reviewed Git commit or tag and rebuild `hub` to install that version of the plugin deployments.
+- **Default:** [`65155cb9`](https://github.com/ArchiveBox/abx-plugins/commit/65155cb9) · Set a reviewed Git commit or tag and rebuild `hub` to install that version of the plugin deployments.
 
 #### `COMPOSE_PROJECT_NAME`
 
@@ -108,15 +108,17 @@ Set hub variables in `/opt/archivebox.hub/.env`, then run `docker compose up -d 
 | Plugin | Endpoint | Selection |
 | --- | --- | --- |
 | [🔏 `tlsnotary`](#-tlsnotary) | HTTPS `5781` | Default |
-| [🧠 `localai`](#-localai) | HTTPS `5784` | Include `localai` |
-| [⚡ `proxy`](#-proxy) | TCP `5785`; WireGuard UDP `5787` | Include `proxy` |
-| [🔎 `search_backend_sonic`](#-search_backend_sonic) | TCP `5786` | Include `search_backend_sonic` |
+| [🧠 `localai`](#-localai) | HTTPS `5784` | Default |
+| [⚡ `proxy`](#-proxy) | TCP `5785`; WireGuard UDP `5787` | Default |
+| [🔎 `search_backend_sonic`](#-search_backend_sonic) | TCP `5786` | Default |
 | [📊 `gatus`](#-gatus) | HTTPS `5780` | Default |
-| [🌐 `tailscale`](#tailscale) | Tailnet; proxy TCP `5785` | Include `proxy,tailscale` |
+| [🌐 `tailscale`](#tailscale) | Tailnet exit node | Default |
 | [🖼️ `favicon`](#-favicon) | HTTPS `5783` | Default |
 | ... | ... | ... |
 
 ## 🔏 `tlsnotary`
+
+[![TLSNotary snapshot hook connects through hub nginx to the gateway and verifier.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/51fe8bb9e9bcf27d128add4f8974b86005b87c69/assets/tlsnotary.svg)](assets/tlsnotary.svg)
 
 Get signed attestations of page contents from a shared verifier, with a browser UI for inspecting receipts.
 
@@ -180,6 +182,8 @@ The running UI includes this playable explanation of the protocol, alongside rec
 
 ## 🧠 `localai`
 
+[![OpenCode sends authenticated inference requests to LocalAI.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/51fe8bb9e9bcf27d128add4f8974b86005b87c69/assets/localai.svg)](assets/localai.svg)
+
 Host inference for AI capture features and share installed models across a fleet.
 
 - **Endpoint:** `https://HOST:5784/v1` · [LocalAI](https://github.com/mudler/LocalAI).
@@ -190,11 +194,11 @@ Host inference for AI capture features and share installed models across a fleet
 
 #### `HUB_PLUGINS_ENABLED`
 
-- **Default:** `localai` excluded · Include `localai` in the hub’s complete enabled-plugin list to start inference.
+- **Default:** `localai` included · Keep `localai` in any explicit enabled-plugin list to run inference.
 
 #### `LOCALAI_API_KEY`
 
-- **Required when enabled** · Set a long random secret in the hub’s `.env` and the same key in inference clients to authenticate requests.
+- **Default:** generated by the LocalAI plugin and saved in `data/plugins/localai/hub/data/localai/api_key` · Use this key in inference clients, or set a long random secret in `.env` to replace it.
 
 #### `LOCALAI_IMAGE`
 
@@ -210,23 +214,25 @@ Host inference for AI capture features and share installed models across a fleet
 
 ## ⚡ `proxy`
 
-Share a cache to reduce repeated upstream requests, or route capture traffic through the hub’s WireGuard endpoint.
+[![ArchiveBox uses the HTTP proxy or its WireGuard listener to reach upstream websites.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/51fe8bb9e9bcf27d128add4f8974b86005b87c69/assets/proxy.svg)](assets/proxy.svg)
+
+Share a cache to reduce repeated upstream requests, or route capture traffic through the proxy’s WireGuard listener on the hub.
 
 - **Endpoints:** HTTP CONNECT on loopback `127.0.0.1:5785`; authenticated WireGuard on **UDP 5787** · [ArchiveBox Proxy](https://github.com/ArchiveBox/archivebox-proxy).
 - Cache lifetime is **24 hours**, subject to stricter origin policy; recording and archive replay are disabled.
 - Cache keys include Cookie, Authorization, and all other end-to-end request headers; `Set-Cookie`, `private`, and `no-store` responses are excluded.
 - Use Tailscale or SSH to reach the HTTP listener remotely; install the proxy’s CA on HTTPS clients.
-- WireGuard peers receive network access through the hub; distribute their configurations only to trusted workers.
+- WireGuard peers receive network access through the proxy container; distribute their configurations only to trusted workers.
 
 ### Configuration
 
 #### `HUB_PLUGINS_ENABLED`
 
-- **Default:** `proxy` excluded · Include `proxy` to start HTTP CONNECT and WireGuard together; each listener has its own persistent keys and cache.
+- **Default:** `proxy` included · Runs HTTP CONNECT and WireGuard listeners, each with its own persistent keys and cache.
 
 #### `PROXY_WIREGUARD_ENDPOINT`
 
-- **Default:** the `HUB_BASE_URL` hostname plus `:5787` · Set a directly reachable `hostname:port` for the generated client configuration when using a separate UDP hostname or NAT mapping.
+- **Default:** the `HUB_BASE_URL` hostname plus `:5787` · Set a directly reachable `hostname:port` for the proxy’s generated client configuration when using a separate UDP hostname or NAT mapping; set `HUB_SERVICE_URLS["proxy-wireguard"]` to the matching `wireguard://hostname:port` for its homepage link.
 
 #### `HTTP_PROXY`
 
@@ -258,6 +264,8 @@ HTTPS_PROXY=http://127.0.0.1:5785 curl --cacert proxy-ca.pem https://news.ycombi
 
 ## 🔎 `search_backend_sonic`
 
+[![Sonic client connects through a TCP tunnel to the shared index.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/51fe8bb9e9bcf27d128add4f8974b86005b87c69/assets/search_backend_sonic.svg)](assets/search_backend_sonic.svg)
+
 Run a shared Sonic full-text index for a fleet of ArchiveBox servers.
 
 - **Endpoint:** `127.0.0.1:5786` · [Sonic](https://github.com/valeriansaliou/sonic).
@@ -268,21 +276,23 @@ Run a shared Sonic full-text index for a fleet of ArchiveBox servers.
 
 #### `HUB_PLUGINS_ENABLED`
 
-- **Default:** `search_backend_sonic` excluded · Include `search_backend_sonic` to start the shared index example.
+- **Default:** `search_backend_sonic` included · Keep it in any explicit enabled-plugin list to run the shared index example.
 
 #### `SONIC_CHANNEL__AUTH_PASSWORD`
 
-- **Required when enabled** · Set a long random password in the hub’s `.env` and use it in Sonic clients; remote clients reach the loopback listener through an SSH/VPN tunnel.
+- **Default:** generated by the Sonic plugin and saved in `data/plugins/search_backend_sonic/hub/data/password` · Use this password in Sonic clients, or set a long random password in `.env` to replace it; remote clients reach the loopback listener through an SSH/VPN tunnel.
 
 ## 📊 `gatus`
 
+[![The browser displays Gatus while Gatus probes hub services and stores history.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/51fe8bb9e9bcf27d128add4f8974b86005b87c69/assets/gatus.svg)](assets/gatus.svg)
+
 Show hub service availability and response-time history, with checks generated from the enabled plugins and their advertised URLs.
 
-[![Running Gatus dashboard with real hub service checks.](assets/screenshots/status.jpg)](assets/screenshots/status.jpg)
+[![Running Gatus dashboard with real hub service checks.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/51fe8bb9e9bcf27d128add4f8974b86005b87c69/assets/screenshots/status.jpg)](assets/screenshots/status.jpg)
 
 - **Endpoint:** `https://HOST:5780` · [Gatus](https://github.com/TwiN/gatus).
 - Public HTTP services are checked through their advertised URLs; LocalAI and native TCP services get reachability checks. Verify WireGuard with an enrolled peer.
-- Checks are regenerated in `data/gatus/config.yaml`; SQLite history persists in `data/plugins/gatus/hub/data/`.
+- The Gatus plugin generates its own checks in `data/plugins/gatus/hub/data/config/config.yaml`; SQLite history persists in `data/plugins/gatus/hub/data/`.
 - The homepage embeds this plugin’s dashboard in an iframe.
 
 ### Configuration
@@ -299,19 +309,19 @@ Show hub service availability and response-time history, with checks generated f
 
 ## 🌐 `tailscale`
 
-Connect a fleet through a tailnet, expose the hub proxy to tailnet users, and offer a shared exit node.
+[![ArchiveBox shares a local Tailscale sidecar network and routes through the exit node to the Internet.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/51fe8bb9e9bcf27d128add4f8974b86005b87c69/assets/tailscale.svg)](assets/tailscale.svg)
 
-[![ArchiveBox uses a Tailscale sidecar to send outbound traffic through the hub exit node.](assets/tailscale.svg)](assets/tailscale.svg)
+Offer a Tailscale exit node that routes a fleet’s archiving traffic through its host.
 
 - Approve the advertised exit node in the Tailscale admin console and allow intended users in the tailnet policy.
-- The proxy is reachable at the hub’s tailnet address on **TCP 5785**, even without selecting it as an exit node.
+- To also expose a separately installed proxy to tailnet users, configure [optional Tailscale Serve forwarding](https://github.com/ArchiveBox/abx-plugins/blob/main/abx_plugins/plugins/proxy/hub/README.md#-http-proxy).
 - Enrollment and worker commands: [Tailscale plugin README](https://github.com/ArchiveBox/abx-plugins/blob/main/abx_plugins/plugins/tailscale/hub/README.md).
 
 ### Configuration
 
 #### `HUB_PLUGINS_ENABLED`
 
-- **Default:** `tailscale` excluded · Include both `proxy` and `tailscale` in the enabled-plugin list to start the exit node and proxy forwarding.
+- **Default:** `tailscale` included · Keep it in any explicit enabled-plugin list to run the exit node independently.
 
 #### `TS_AUTHKEY`
 
@@ -319,7 +329,7 @@ Connect a fleet through a tailnet, expose the hub proxy to tailnet users, and of
 
 #### `TS_HOSTNAME`
 
-- **Default:** `archivebox-hub` · Set the hub’s name in the tailnet so workers can identify its exit node and proxy endpoint.
+- **Default:** `archivebox-hub` · Set the hub’s name in the tailnet so workers can identify its exit node.
 
 #### `HUB_EXIT_NODE`
 
@@ -353,6 +363,8 @@ services:
 - Tailscale supplies exit-node routing and DNS; explicit HTTP caching uses the proxy configuration above.
 
 ## 🖼️ `favicon`
+
+[![The favicon hook requests an icon through nginx; besticon fetches example.com/favicon.ico.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/51fe8bb9e9bcf27d128add4f8974b86005b87c69/assets/favicon.svg)](assets/favicon.svg)
 
 Fetch and cache website icons through a self-hosted [besticon](https://github.com/mat/besticon) service instead of using Google’s favicon fallback.
 
@@ -398,13 +410,14 @@ HUB_SERVICE_URLS={"tlsnotary":"https://tlsnotary.archivebox.io","favicon":"https
 1. Find `*/hub/docker-compose.yml` through `abx_plugins.get_plugins_dir()`.
 2. Copy packaged deployment assets into `data/plugins/<plugin>/hub/`, preserving runtime state.
 3. Select plugins with `HUB_PLUGINS_ENABLED`, then resolve their Compose services, ports, volumes, networks, and OCI title/source labels.
-4. Generate nginx routes, homepage links, `services.json`, and Gatus checks together.
+4. Generate nginx routes, homepage links, and `services.json`; plugins own their containers, listeners, credentials, and service configuration.
 
 - Internally, services without profiles or with a profile matching the plugin name run together; other profiles remain standalone deployment choices.
 - HTTP entrypoints declare long-form `ports` with `app_protocol: http`, `target`, and a stable `published` port; root paths and WebSockets are preserved.
-- HTTP ports: **5780–5784** and **5790–5799**; choose a free port in **5790–5799** for new HTTP plugins. TCP services use loopback bindings.
-- WireGuard declares `protocol: udp` and `app_protocol: wireguard`; its authenticated listener is published directly.
-- Duplicate names/ports fail before startup; only HTTP entrypoints join the gateway network.
+- HTTP ports: **5780–5784** and **5790–5799**; choose a free port in **5790–5799** for new HTTP plugins. Native TCP/UDP listeners retain the bindings declared by their plugin.
+- For example, the proxy declares its WireGuard listener with `protocol: udp` and `app_protocol: wireguard`; the controller preserves these Compose settings.
+- Duplicate service names or port/transport pairs fail before startup; HTTP entrypoints join the gateway network.
+- A plugin can provide `hub/index.html` with `$SERVICE_URL` for an embedded UI; Gatus supplies its own iframe and reads `services.json` to generate checks. Portless services can expose a link with the standard OCI `org.opencontainers.image.url` label.
 - Restart regenerates deployment files; make persistent changes in the source plugin or supported `.env` variables, then rebuild with an updated plugin revision.
 - Plugins run trusted Compose services through the controller’s Docker socket access. Run Compose from the checkout so host/container bind paths agree.
 
