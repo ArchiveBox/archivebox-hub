@@ -118,6 +118,7 @@ def discover(root: Path, data: Path, project: str, base: str) -> list[dict]:
     endpoints = []
     used_ports = set()
     overrides = json.loads(os.environ.get("HUB_SERVICE_URLS", "{}"))
+    os.environ.setdefault("PROXY_WIREGUARD_ENDPOINT", f"{urlsplit(base).hostname}:5787")
     for plugin, source in sorted(available.items()):
         if selected and plugin not in selected:
             continue
@@ -178,12 +179,19 @@ def discover(root: Path, data: Path, project: str, base: str) -> list[dict]:
                 if port.get("app_protocol") == "https":
                     raise ValueError("Use HTTP upstreams behind the hub TLS gateway")
                 http = port.get("app_protocol") == "http"
+                wireguard = port.get("app_protocol") == "wireguard"
+                if port.get("protocol", "tcp") != ("udp" if wireguard else "tcp"):
+                    raise ValueError(f"Invalid transport for service {name}")
                 if http:
                     if published not in {*range(5780, 5785), *range(5790, 5800)}:
                         raise ValueError(
                             f"HTTP port {published} is outside nginx's published port ranges"
                         )
                     service.setdefault("networks", {})["default"] = None
+                elif wireguard:
+                    # WireGuard authenticates its peers and terminates UDP in
+                    # the plugin itself; nginx's HTTP listener cannot carry it.
+                    retained_ports.append(port)
                 else:
                     # Forward proxies and Sonic speak raw TCP, not nginx's
                     # HTTP reverse-proxy protocol. Keep them on a private bind.
@@ -191,13 +199,25 @@ def discover(root: Path, data: Path, project: str, base: str) -> list[dict]:
                         raise ValueError(f"TCP service {name} must bind to loopback")
                     retained_ports.append(port)
                 labels = service.get("labels", {})
+                address = (
+                    os.environ["PROXY_WIREGUARD_ENDPOINT"]
+                    if name == "proxy-wireguard"
+                    else f"{urlsplit(base).hostname}:{published}"
+                )
+                default_url = (
+                    f"wireguard://{address}"
+                    if wireguard
+                    else f"{base}:{published}"
+                    if http
+                    else f"tcp://127.0.0.1:{published}"
+                )
                 url = overrides.get(
-                    plugin,
-                    f"{base}:{published}" if http else f"tcp://127.0.0.1:{published}",
+                    name,
+                    default_url if wireguard else overrides.get(plugin, default_url),
                 )
                 parsed = urlsplit(url)
                 if (
-                    parsed.scheme not in {"http", "https", "tcp"}
+                    parsed.scheme not in {"http", "https", "tcp", "wireguard"}
                     or not parsed.hostname
                     or parsed.username
                     or parsed.password
@@ -216,6 +236,7 @@ def discover(root: Path, data: Path, project: str, base: str) -> list[dict]:
                         "port": published,
                         "target": int(port["target"]),
                         "http": http,
+                        "protocol": port.get("protocol", "tcp"),
                     }
                 )
             if retained_ports:
@@ -227,7 +248,7 @@ def discover(root: Path, data: Path, project: str, base: str) -> list[dict]:
         raise ValueError("No enabled hub services found in installed abx-plugins")
     if "tailscale" in combined["services"] and "proxy" not in overrides:
         for endpoint in endpoints:
-            if endpoint["plugin"] == "proxy":
+            if endpoint["name"] == "proxy":
                 hostname = combined["services"]["tailscale"]["environment"][
                     "TS_HOSTNAME"
                 ]
@@ -310,6 +331,10 @@ def render(
     shutil.copy2(data / "services.json", data / "static/services.json")
     checks = []
     for item in endpoints:
+        # An unauthenticated UDP probe cannot establish WireGuard health.
+        # Keep its link on the homepage; verify it with a real enrolled peer.
+        if item.get("protocol") == "udp":
+            continue
         public = urlsplit(item["url"])
         # Authenticated APIs and native TCP services need a connection check,
         # while public HTTP services are checked through their advertised URL.

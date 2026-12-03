@@ -55,6 +55,10 @@ def test_default_services_and_url_changes_preserve_state(tmp_path):
     assert "https://archivebox.hub.sweeting.me:5780" in html
     assert "https://tlsnotary.sweeting.me" in html
     assert "https://hub.archivebox.io" not in html
+    assert (
+        '<iframe title="Service status" src="https://archivebox.hub.sweeting.me:5780"'
+        in html
+    )
     checks = yaml.safe_load((tmp_path / "data/gatus/config.yaml").read_text())
     assert {e["url"] for e in checks["endpoints"]} == {
         e["url"] for e in json.loads(result.stdout)
@@ -104,6 +108,30 @@ def test_optional_services_share_private_proxy_without_public_bind(tmp_path):
         == "http://archivebox-hub:5785"
     )
     assert (tmp_path / "data/compose.json").stat().st_mode & 0o777 == 0o600
+
+
+def test_wireguard_udp_listener_and_advertised_endpoint(tmp_path):
+    result = generate(
+        tmp_path,
+        HUB_PROFILES="proxy-wireguard,proxy,tailscale",
+        PROXY_WIREGUARD_ENDPOINT="vpn.archivebox.io:5787",
+    )
+    assert result.returncode == 0, result.stderr
+    config = json.loads((tmp_path / "data/compose.json").read_text())
+    wireguard = config["services"]["proxy-wireguard"]
+    assert wireguard["ports"][0]["protocol"] == "udp"
+    assert wireguard["ports"][0]["published"] == "5787"
+    assert "vpn.archivebox.io:5787" in wireguard["command"]
+    endpoints = {e["name"]: e for e in json.loads(result.stdout)}
+    assert endpoints["proxy-wireguard"]["url"] == "wireguard://vpn.archivebox.io:5787"
+    assert endpoints["proxy"]["url"] == "http://archivebox-hub:5785"
+    assert (
+        "wireguard://vpn.archivebox.io:5787"
+        in (tmp_path / "data/static/index.html").read_text()
+    )
+    assert "5787" not in (tmp_path / "data/nginx/default.conf").read_text()
+    checks = yaml.safe_load((tmp_path / "data/gatus/config.yaml").read_text())
+    assert not any("WireGuard" in check["name"] for check in checks["endpoints"])
 
 
 @pytest.mark.parametrize(
