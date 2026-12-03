@@ -3,7 +3,6 @@
 import json
 import os
 from pathlib import Path
-import secrets
 import shutil
 import subprocess
 import sys
@@ -39,7 +38,15 @@ def test_default_services_and_url_changes_preserve_state(tmp_path):
     result = generate(tmp_path)
     assert result.returncode == 0, result.stderr
     endpoints = json.loads(result.stdout)
-    assert {e["plugin"] for e in endpoints} == {"favicon", "gatus", "tlsnotary"}
+    assert {e["plugin"] for e in endpoints} == {
+        "favicon",
+        "gatus",
+        "tlsnotary",
+        "localai",
+        "proxy",
+        "search_backend_sonic",
+        "tailscale",
+    }
     state = tmp_path / "data/plugins/gatus/hub/data/history"
     state.parent.mkdir(parents=True, exist_ok=True)
     state.write_text("persisted service history\n")
@@ -58,10 +65,21 @@ def test_default_services_and_url_changes_preserve_state(tmp_path):
         '<iframe title="Service status" src="https://archivebox.hub.sweeting.me:5780"'
         in html
     )
-    checks = yaml.safe_load((tmp_path / "data/gatus/config.yaml").read_text())
-    assert {e["url"] for e in checks["endpoints"]} == {
-        e["url"] for e in json.loads(result.stdout)
-    }
+    # Exercise the actual monitoring plugin against discovery output.
+    output = tmp_path / "data/plugins/gatus/hub/data/config/config.yaml"
+    subprocess.run(
+        [sys.executable, str(tmp_path / "data/plugins/gatus/hub/configure.py")],
+        env={
+            **os.environ,
+            "HUB_BASE_URL": "https://archivebox.hub.sweeting.me",
+            "HUB_SERVICES": str(tmp_path / "data/services.json"),
+            "GATUS_CONFIG_PATH": str(output),
+        },
+        check=True,
+    )
+    checks = yaml.safe_load(output.read_text())
+    assert any(e["url"] == "https://tlsnotary.sweeting.me" for e in checks["endpoints"])
+    assert not any("wireguard://" in e["url"] for e in checks["endpoints"])
     subprocess.run(
         [
             "docker",
@@ -79,12 +97,10 @@ def test_default_services_and_url_changes_preserve_state(tmp_path):
     assert set(config["services"]["verifier"]["networks"]) == {"private"}
 
 
-def test_optional_services_share_private_proxy_without_public_bind(tmp_path):
+def test_plugins_preserve_their_own_bindings(tmp_path):
     result = generate(
         tmp_path,
         HUB_PLUGINS_ENABLED="gatus,tlsnotary,favicon,proxy,tailscale,localai,search_backend_sonic",
-        LOCALAI_API_KEY=secrets.token_hex(24),
-        SONIC_CHANNEL__AUTH_PASSWORD=secrets.token_hex(24),
     )
     assert result.returncode == 0, result.stderr
     subprocess.run(
@@ -105,7 +121,7 @@ def test_optional_services_share_private_proxy_without_public_bind(tmp_path):
     assert "ports" not in config["services"]["localai"]
     assert (
         next(e for e in json.loads(result.stdout) if e["plugin"] == "proxy")["url"]
-        == "http://archivebox-hub:5785"
+        == "tcp://127.0.0.1:5785"
     )
     assert (tmp_path / "data/compose.json").stat().st_mode & 0o777 == 0o600
 
@@ -115,23 +131,24 @@ def test_wireguard_udp_listener_and_advertised_endpoint(tmp_path):
         tmp_path,
         HUB_PLUGINS_ENABLED="proxy,tailscale",
         PROXY_WIREGUARD_ENDPOINT="vpn.archivebox.io:5787",
+        HUB_SERVICE_URLS='{"proxy-wireguard":"wireguard://vpn.archivebox.io:5787"}',
     )
     assert result.returncode == 0, result.stderr
     config = json.loads((tmp_path / "data/compose.json").read_text())
     wireguard = config["services"]["proxy-wireguard"]
     assert wireguard["ports"][0]["protocol"] == "udp"
     assert wireguard["ports"][0]["published"] == "5787"
-    assert "vpn.archivebox.io:5787" in wireguard["command"]
+    assert (
+        wireguard["environment"]["PROXY_WIREGUARD_ENDPOINT"] == "vpn.archivebox.io:5787"
+    )
     endpoints = {e["name"]: e for e in json.loads(result.stdout)}
     assert endpoints["proxy-wireguard"]["url"] == "wireguard://vpn.archivebox.io:5787"
-    assert endpoints["proxy"]["url"] == "http://archivebox-hub:5785"
+    assert endpoints["proxy"]["url"] == "tcp://127.0.0.1:5785"
     assert (
         "wireguard://vpn.archivebox.io:5787"
         in (tmp_path / "data/static/index.html").read_text()
     )
     assert "5787" not in (tmp_path / "data/nginx/default.conf").read_text()
-    checks = yaml.safe_load((tmp_path / "data/gatus/config.yaml").read_text())
-    assert not any("WireGuard" in check["name"] for check in checks["endpoints"])
 
 
 @pytest.mark.parametrize(
@@ -139,11 +156,6 @@ def test_wireguard_udp_listener_and_advertised_endpoint(tmp_path):
     [
         ({"HUB_BASE_URL": "https://hub.archivebox.io/path"}, "without a path or port"),
         ({"HUB_PLUGINS_ENABLED": "absent-plugin"}, "Unknown hub plugins"),
-        ({"HUB_PLUGINS_ENABLED": "tailscale"}, "requires the proxy plugin"),
-        (
-            {"HUB_PLUGINS_ENABLED": "localai", "LOCALAI_API_KEY": ""},
-            "Set LOCALAI_API_KEY",
-        ),
     ],
 )
 def test_invalid_configuration_fails_before_startup(tmp_path, settings, error):
@@ -186,7 +198,7 @@ def test_explicit_plugin_selection_skips_other_deployments(tmp_path):
     assert result.returncode == 0, result.stderr
     assert {e["plugin"] for e in json.loads(result.stdout)} == {"favicon", "gatus"}
     services = json.loads((tmp_path / "data/compose.json").read_text())["services"]
-    assert set(services) == {"besticon", "favicon", "gatus"}
+    assert set(services) == {"besticon", "favicon", "gatus", "gatus-config"}
 
 
 @pytest.mark.parametrize("old_name", ["HUB_PROFILES", "HUB_PLUGINS"])
@@ -194,3 +206,16 @@ def test_replaced_selection_settings_fail_with_migration_message(tmp_path, old_n
     result = generate(tmp_path, **{old_name: "proxy"})
     assert result.returncode != 0
     assert "HUB_PLUGINS_ENABLED" in result.stderr
+
+
+@pytest.mark.parametrize("plugin", ["tailscale", "proxy"])
+def test_network_plugins_run_independently(tmp_path, plugin):
+    result = generate(tmp_path, HUB_PLUGINS_ENABLED=plugin)
+    assert result.returncode == 0, result.stderr
+    assert {e["plugin"] for e in json.loads(result.stdout)} == {plugin}
+    services = json.loads((tmp_path / "data/compose.json").read_text())["services"]
+    assert set(services) == (
+        {"tailscale"} if plugin == "tailscale" else {"proxy", "proxy-wireguard"}
+    )
+    if plugin == "tailscale":
+        assert "TS_SERVE_CONFIG" not in services["tailscale"]["environment"]

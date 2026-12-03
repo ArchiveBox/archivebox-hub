@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="580" viewBox="0 0 1500 580" role="img" aria-labelledby="title desc">
+<title id="title">Run inference for the OpenCode agent</title><desc id="desc">ArchiveBox OpenCode uses a configured OpenAI-compatible provider baseURL and API key. Hub nginx forwards authenticated inference requests to LocalAI, which loads an installed model from persistent storage.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#aa6480"/></marker></defs>
+<rect width="1500" height="580" rx="24" fill="#fcf9f6"/>
+<g font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+<text x="42" y="57" font-size="30" fill="#29242a" font-weight="700">Run inference for the OpenCode agent</text>
+<text x="42" y="104" font-size="13" fill="#92294d" font-weight="700">YOUR ARCHIVEBOX SERVER</text>
+<rect x="555" y="82" width="903" height="267" rx="20" fill="#f6eef1" stroke="#e8d9df"/>
+<text x="575" y="110" font-size="13" fill="#92294d" font-weight="700">AN ARCHIVEBOX HUB</text>
+<rect x="42" y="157" width="390" height="166" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/>
+<text x="62" y="192" font-size="21" fill="#29242a" font-weight="650">OpenCode agent</text>
+<text x="62" y="232" font-size="16" fill="#71616b" font-weight="400">opencode.jsonc provider baseURL</text>
+<text x="62" y="261" font-size="16" fill="#71616b" font-weight="400">OPENCODE_ENABLED=true</text>
+<text x="62" y="290" font-size="16" fill="#71616b" font-weight="400">Provider credential: hub API key</text>
+<rect x="575" y="157" width="370" height="166" rx="16" fill="#92294d" stroke="#92294d" stroke-width="1.5"/>
+<text x="595" y="192" font-size="21" fill="white" font-weight="650">nginx</text>
+<text x="595" y="232" font-size="16" fill="#f3dce5" font-weight="400">https://hub.archivebox.io:5784/v1</text>
+<text x="595" y="261" font-size="16" fill="#f3dce5" font-weight="400">Authorization: Bearer &lt;API key&gt;</text>
+<text x="595" y="290" font-size="16" fill="#f3dce5" font-weight="400">proxy_pass → localai:8080</text>
+<rect x="1068" y="157" width="370" height="166" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/>
+<text x="1088" y="192" font-size="21" fill="#29242a" font-weight="650">LocalAI</text>
+<text x="1088" y="232" font-size="16" fill="#71616b" font-weight="400">Container: localai:8080</text>
+<text x="1088" y="261" font-size="16" fill="#71616b" font-weight="400">Loads the selected model</text>
+<text x="1088" y="290" font-size="16" fill="#71616b" font-weight="400">Models: /models · state: /data</text>
+<path d="M432 235H575" fill="none" stroke="#aa6480" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="503.5" y="215" font-size="14" fill="#92294d" font-weight="650" text-anchor="middle">HTTPS</text>
+<path d="M945 235H1068" fill="none" stroke="#aa6480" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="1006.5" y="215" font-size="14" fill="#92294d" font-weight="650" text-anchor="middle">HTTP</text>
+<path d="M42 368H1458" stroke="#e8d9df"/>
+<text x="1458" y="390" font-size="12" fill="#71616b" font-weight="400" text-anchor="end">Hub paths relative to /opt/archivebox.hub/</text>
+<text x="42" y="390" font-size="12" fill="#92294d" font-weight="700">CLIENT CONFIG</text>
+<text x="42" y="417" font-size="15" fill="#29242a" font-weight="400" font-family="SFMono-Regular, Consolas, Liberation Mono, monospace">&lt;collection&gt;/opencode/config/opencode/opencode.jsonc: provider baseURL=https://hub.archivebox.io:5784/v1</text>
+<text x="42" y="455" font-size="12" fill="#92294d" font-weight="700">REQUEST</text>
+<text x="42" y="482" font-size="15" fill="#29242a" font-weight="400" font-family="SFMono-Regular, Consolas, Liberation Mono, monospace">POST /v1/chat/completions  ·  {&quot;model&quot;:&quot;&lt;installed model&gt;&quot;,&quot;messages&quot;:[...]}</text>
+<text x="42" y="520" font-size="12" fill="#92294d" font-weight="700">HUB STORAGE</text>
+<text x="42" y="547" font-size="15" fill="#29242a" font-weight="400" font-family="SFMono-Regular, Consolas, Liberation Mono, monospace">data/plugins/localai/hub/data/{models,backends,configuration,localai}</text>
+</g></svg>

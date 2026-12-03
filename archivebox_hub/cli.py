@@ -80,6 +80,9 @@ def compose(root: Path, project: str, *, plugins: bool = False) -> list[str]:
 
 def copy_plugin(source: Path, target: Path) -> None:
     """Refresh packaged code, preserving deployment keys, caches and databases."""
+    # A removed packaged embed must disappear on upgrades as well.
+    if not (source / "index.html").exists():
+        (target / "index.html").unlink(missing_ok=True)
     shutil.copytree(
         source,
         target,
@@ -108,25 +111,19 @@ def discover(root: Path, data: Path, project: str, base: str) -> list[dict]:
         name.strip()
         for name in os.environ.get("HUB_PLUGINS_ENABLED", "").split(",")
         if name.strip()
-    } or {
-        name
-        for name, (_, config) in available.items()
-        if any(not service.get("profiles") for service in config["services"].values())
-    }
+    } or set(available)
     if selected - available.keys():
         raise ValueError(
             f"Unknown hub plugins: {', '.join(sorted(selected - available.keys()))}"
         )
-    if "tailscale" in selected and "proxy" not in selected:
-        raise ValueError("The tailscale hub service requires the proxy plugin")
     combined: dict = {
         "services": {},
         "networks": {"default": {"external": True, "name": project + "_default"}},
     }
     endpoints = []
-    used_ports = set()
+    used_ports = {(80, "tcp"), (443, "tcp")}
+    http_ports = {*range(5780, 5785), *range(5790, 5800)}
     overrides = json.loads(os.environ.get("HUB_SERVICE_URLS", "{}"))
-    os.environ.setdefault("PROXY_WIREGUARD_ENDPOINT", f"{urlsplit(base).hostname}:5787")
     for plugin, (source, raw) in sorted(available.items()):
         if plugin not in selected:
             continue
@@ -179,51 +176,48 @@ def discover(root: Path, data: Path, project: str, base: str) -> list[dict]:
             retained_ports = []
             for port in service.pop("ports", []):
                 published = int(port["published"])
-                if published in used_ports:
+                if (published, port.get("protocol", "tcp")) in used_ports:
                     raise ValueError(f"Duplicate hub port: {published}")
-                used_ports.add(published)
+                used_ports.add((published, port.get("protocol", "tcp")))
                 if port.get("app_protocol") == "https":
                     raise ValueError("Use HTTP upstreams behind the hub TLS gateway")
                 http = port.get("app_protocol") == "http"
-                wireguard = port.get("app_protocol") == "wireguard"
-                if port.get("protocol", "tcp") != ("udp" if wireguard else "tcp"):
-                    raise ValueError(f"Invalid transport for service {name}")
+                protocol = port.get("protocol", "tcp")
+                if http and protocol != "tcp":
+                    raise ValueError(f"HTTP service {name} must use TCP")
                 if http:
-                    if published not in {*range(5780, 5785), *range(5790, 5800)}:
+                    if published not in http_ports:
                         raise ValueError(
                             f"HTTP port {published} is outside nginx's published port ranges"
                         )
                     service.setdefault("networks", {})["default"] = None
-                elif wireguard:
-                    # WireGuard authenticates its peers and terminates UDP in
-                    # the plugin itself; nginx's HTTP listener cannot carry it.
-                    retained_ports.append(port)
                 else:
-                    # Forward proxies and Sonic speak raw TCP, not nginx's
-                    # HTTP reverse-proxy protocol. Keep them on a private bind.
-                    if port.get("host_ip") not in {"127.0.0.1", "::1"}:
-                        raise ValueError(f"TCP service {name} must bind to loopback")
+                    # Native listeners terminate in their plugin containers;
+                    # preserve the plugin's transport and binding unchanged.
+                    # nginx publishes its whole HTTP range even when a port
+                    # has no route; native TCP listeners cannot bind it again.
+                    if protocol == "tcp" and published in http_ports:
+                        raise ValueError(
+                            f"TCP port {published} is reserved for HTTP ingress"
+                        )
                     retained_ports.append(port)
                 labels = service.get("labels", {})
-                address = (
-                    os.environ["PROXY_WIREGUARD_ENDPOINT"]
-                    if name == "proxy-wireguard"
-                    else f"{urlsplit(base).hostname}:{published}"
-                )
+                address = port.get("host_ip") or urlsplit(base).hostname
+                if address in {"0.0.0.0", "::"}:
+                    address = urlsplit(base).hostname
+                if ":" in address:
+                    address = f"[{address}]"
                 default_url = (
-                    f"wireguard://{address}"
-                    if wireguard
-                    else f"{base}:{published}"
+                    f"{base}:{published}"
                     if http
-                    else f"tcp://127.0.0.1:{published}"
+                    else f"{port.get('app_protocol', protocol)}://{address}:{published}"
                 )
                 url = overrides.get(
-                    name,
-                    default_url if wireguard else overrides.get(plugin, default_url),
+                    name, overrides.get(plugin, default_url) if http else default_url
                 )
                 parsed = urlsplit(url)
                 if (
-                    parsed.scheme not in {"http", "https", "tcp", "wireguard"}
+                    not re.fullmatch(r"[a-z][a-z0-9+.-]*", parsed.scheme)
                     or not parsed.hostname
                     or parsed.username
                     or parsed.password
@@ -245,20 +239,33 @@ def discover(root: Path, data: Path, project: str, base: str) -> list[dict]:
                         "protocol": port.get("protocol", "tcp"),
                     }
                 )
+            labels = service.get("labels", {})
+            if not any(e["name"] == name for e in endpoints) and labels.get(
+                "org.opencontainers.image.url"
+            ):
+                endpoints.append(
+                    {
+                        "name": name,
+                        "plugin": plugin,
+                        "title": labels.get("org.opencontainers.image.title", plugin),
+                        "source": labels.get(
+                            "org.opencontainers.image.source",
+                            f"https://github.com/ArchiveBox/abx-plugins/tree/main/abx_plugins/plugins/{plugin}/hub",
+                        ),
+                        "url": overrides.get(
+                            name, labels["org.opencontainers.image.url"]
+                        ),
+                        "port": None,
+                        "target": None,
+                        "http": False,
+                        "protocol": None,
+                    }
+                )
             if retained_ports:
                 service["ports"] = retained_ports
             combined["services"][name] = service
-    if "tailscale" in combined["services"] and "proxy" not in combined["services"]:
-        raise ValueError("The tailscale hub service requires the proxy plugin")
     if not combined["services"]:
         raise ValueError("No enabled hub services found in installed abx-plugins")
-    if "tailscale" in combined["services"] and "proxy" not in overrides:
-        for endpoint in endpoints:
-            if endpoint["name"] == "proxy":
-                hostname = combined["services"]["tailscale"]["environment"][
-                    "TS_HOSTNAME"
-                ]
-                endpoint["url"] = f"http://{hostname}:5785"
     write(data / "compose.json", json.dumps(combined, indent=2) + "\n", mode=0o600)
     write(data / "services.json", json.dumps(endpoints, indent=2) + "\n")
     return endpoints
@@ -321,76 +328,31 @@ def render(
         f'<li><div class="service"><a class="name" href="{html.escape(e["url"], quote=True)}">{html.escape(e["title"])}</a><a class="url" href="{html.escape(e["url"], quote=True)}">{html.escape(e["url"])}</a></div><a class="source" href="{html.escape(e["source"], quote=True)}">GitHub</a></li>'
         for e in endpoints
     )
-    status = next((e for e in endpoints if e["plugin"] == "gatus"), None)
-    iframe = (
-        f'<iframe title="Service status" src="{html.escape(status["url"], quote=True)}" loading="lazy"></iframe>'
-        if status
-        else ""
-    )
+    # Plugins may supply a homepage fragment; the controller only substitutes
+    # their advertised URL, so embedded UIs belong to the plugin that provides them.
+    fragments = []
+    for item in endpoints:
+        fragment = data / "plugins" / item["plugin"] / "hub/index.html"
+        if fragment.is_file():
+            fragments.append(
+                fragment.read_text().replace(
+                    "$SERVICE_URL", html.escape(item["url"], quote=True)
+                )
+            )
     page = (
         (Path(__file__).parent / "static/index.html")
         .read_text()
         .replace("$SERVICES", rows)
-        .replace("$STATUSPAGE", iframe)
+        .replace("$PLUGIN_HTML", "\n".join(fragments))
     )
     write(data / "static/index.html", page)
     shutil.copy2(data / "services.json", data / "static/services.json")
-    checks = []
-    for item in endpoints:
-        # An unauthenticated UDP probe cannot establish WireGuard health.
-        # Keep its link on the homepage; verify it with a real enrolled peer.
-        if item.get("protocol") == "udp":
-            continue
-        public = urlsplit(item["url"])
-        # Authenticated APIs and native TCP services need a connection check,
-        # while public HTTP services are checked through their advertised URL.
-        if not item["http"] or item["plugin"] == "localai":
-            url = (
-                f"tcp://{public.hostname}:{public.port or (443 if public.scheme == 'https' else 80)}"
-                if item["http"]
-                else f"tcp://{item['name']}:{item['target']}"
-            )
-            conditions = ["[CONNECTED] == true"]
-        else:
-            url, conditions = item["url"], ["[STATUS] == 200"]
-        checks.append(
-            {
-                "name": item["title"],
-                "group": "Hub",
-                "url": url,
-                "interval": "1m",
-                "conditions": conditions,
-            }
-        )
-    gatus = {
-        "storage": {
-            "type": "sqlite",
-            "path": "/data/gatus.db",
-            "maximum-number-of-results": 100,
-            "maximum-number-of-events": 500,
-        },
-        "ui": {
-            "title": "ArchiveBox Hub",
-            "header": "Service status",
-            "link": base,
-            "dashboard-heading": "Service status",
-            "dashboard-subheading": "Availability and response times",
-            "buttons": [
-                {
-                    "name": "GitHub",
-                    "link": "https://github.com/ArchiveBox/archivebox-hub",
-                }
-            ],
-        },
-        "endpoints": checks,
-    }
-    write(data / "gatus/config.yaml", yaml.safe_dump(gatus, sort_keys=False))
 
 
 def start() -> None:
     root, data, project, base = settings()
     (data / "ready").unlink(missing_ok=True)
-    for directory in ("acme", "letsencrypt", "nginx", "static", "gatus"):
+    for directory in ("acme", "letsencrypt", "nginx", "static"):
         (data / directory).mkdir(parents=True, exist_ok=True)
     endpoints = discover(root, data, project, base)
     mode = os.environ.get(
@@ -464,7 +426,8 @@ def start() -> None:
             flush=True,
         )
         for item in endpoints:
-            print(f"    + {item['title']} listening on {item['url']}", flush=True)
+            verb = "listening on" if item["port"] else "available at"
+            print(f"    + {item['title']} {verb} {item['url']}", flush=True)
         while not stop.wait(12 * 60 * 60):
             if mode == "letsencrypt":
                 # A failed renewal must not take healthy services offline.

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="760" viewBox="0 0 1500 760" role="img" aria-labelledby="title desc">
+<title id="title">Use the HTTP proxy or its WireGuard listener</title><desc id="desc">The hub proxy exposes a private HTTP listener and an independent authenticated WireGuard listener. Download tools can use an HTTP proxy tunnel, or ArchiveBox can share a WireGuard sidecar network. Separate proxy instances isolate their persistent state.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#aa6480"/></marker></defs>
+<rect width="1500" height="760" rx="24" fill="#fcf9f6"/>
+<g font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+<text x="42" y="57" font-size="30" fill="#29242a" font-weight="700">Use the HTTP proxy or its WireGuard listener</text>
+<text x="42" y="104" font-size="13" fill="#92294d" font-weight="700">HTTP PROXY</text>
+<rect x="42" y="125" width="390" height="166" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/>
+<text x="62" y="160" font-size="21" fill="#29242a" font-weight="650">ArchiveBox download tools</text>
+<text x="62" y="200" font-size="16" fill="#71616b" font-weight="400">HTTP_PROXY / HTTPS_PROXY</text>
+<text x="62" y="229" font-size="16" fill="#71616b" font-weight="400">Trust the proxy CA</text>
+<text x="62" y="258" font-size="16" fill="#71616b" font-weight="400">CONNECT news.ycombinator.com:443</text>
+<rect x="575" y="125" width="370" height="166" rx="16" fill="#92294d" stroke="#92294d" stroke-width="1.5"/>
+<text x="595" y="160" font-size="21" fill="white" font-weight="650">Hub HTTP proxy</text>
+<text x="595" y="200" font-size="16" fill="#f3dce5" font-weight="400">127.0.0.1:5785 → proxy:8080</text>
+<text x="595" y="229" font-size="16" fill="#f3dce5" font-weight="400">CONNECT + cached HTTP requests</text>
+<text x="595" y="258" font-size="16" fill="#f3dce5" font-weight="400">Cookie / authorization cache keys</text>
+<rect x="1068" y="125" width="390" height="166" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/>
+<text x="1088" y="160" font-size="21" fill="#29242a" font-weight="650">Upstream websites</text>
+<text x="1088" y="200" font-size="16" fill="#71616b" font-weight="400">GET https://news.ycombinator.com/</text>
+<text x="1088" y="229" font-size="16" fill="#71616b" font-weight="400">HTTPS with verified certificates</text>
+<text x="1088" y="258" font-size="16" fill="#71616b" font-weight="400">Responses return through the cache</text>
+<path d="M432 203H575" fill="none" stroke="#aa6480" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="503.5" y="183" font-size="14" fill="#92294d" font-weight="650" text-anchor="middle">TCP tunnel</text>
+<path d="M945 203H1068" fill="none" stroke="#aa6480" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="1006.5" y="183" font-size="14" fill="#92294d" font-weight="650" text-anchor="middle">HTTPS</text>
+<rect x="42" y="321" width="590" height="219" rx="20" fill="#f6eef1" stroke="#e8d9df"/>
+<text x="62" y="349" font-size="13" fill="#92294d" font-weight="700">WIREGUARD CLIENT ON YOUR ARCHIVEBOX SERVER</text>
+<rect x="64" y="367" width="244" height="150" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/>
+<text x="84" y="402" font-size="21" fill="#29242a" font-weight="650">ArchiveBox</text>
+<text x="84" y="442" font-size="16" fill="#71616b" font-weight="400">Capture hooks</text>
+<text x="84" y="471" font-size="16" fill="#71616b" font-weight="400">service:wireguard</text>
+<text x="84" y="500" font-size="16" fill="#71616b" font-weight="400">Trust the proxy CA</text>
+<rect x="368" y="367" width="244" height="150" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/>
+<text x="388" y="402" font-size="21" fill="#29242a" font-weight="650">WireGuard sidecar</text>
+<text x="388" y="442" font-size="16" fill="#71616b" font-weight="400">Imported wg0.conf</text>
+<text x="388" y="471" font-size="16" fill="#71616b" font-weight="400">Encrypted tunnel</text>
+<text x="388" y="500" font-size="16" fill="#71616b" font-weight="400">Shared routes + DNS</text>
+<text x="765" y="349" font-size="13" fill="#92294d" font-weight="700">AN ARCHIVEBOX HUB</text>
+<rect x="765" y="367" width="330" height="150" rx="16" fill="#92294d" stroke="#92294d" stroke-width="1.5"/>
+<text x="785" y="402" font-size="21" fill="white" font-weight="650">proxy-wireguard</text>
+<text x="785" y="442" font-size="16" fill="#f3dce5" font-weight="400">hub.archivebox.io:5787/UDP</text>
+<text x="785" y="471" font-size="16" fill="#f3dce5" font-weight="400">archivebox-proxy --wireguard</text>
+<text x="785" y="500" font-size="16" fill="#f3dce5" font-weight="400">Cache + upstream TLS validation</text>
+<rect x="1220" y="367" width="238" height="150" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/>
+<text x="1240" y="402" font-size="21" fill="#29242a" font-weight="650">Internet</text>
+<text x="1240" y="442" font-size="16" fill="#71616b" font-weight="400">Upstream websites</text>
+<text x="1240" y="471" font-size="16" fill="#71616b" font-weight="400">HTTPS requests</text>
+<text x="1240" y="500" font-size="16" fill="#71616b" font-weight="400">Hub public IP</text>
+<path d="M308 442H368" fill="none" stroke="#aa6480" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path d="M612 442H765" fill="none" stroke="#aa6480" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="688.5" y="422" font-size="14" fill="#92294d" font-weight="650" text-anchor="middle">UDP 5787</text>
+<path d="M1095 442H1220" fill="none" stroke="#aa6480" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="1157.5" y="422" font-size="14" fill="#92294d" font-weight="650" text-anchor="middle">HTTPS</text>
+<path d="M42 558H1458" stroke="#e8d9df"/>
+<text x="1458" y="580" font-size="12" fill="#71616b" font-weight="400" text-anchor="end">Hub paths relative to /opt/archivebox.hub/</text>
+<text x="42" y="580" font-size="12" fill="#92294d" font-weight="700">WORKER WIREGUARD CONFIG</text>
+<text x="42" y="607" font-size="15" fill="#29242a" font-weight="400" font-family="SFMono-Regular, Consolas, Liberation Mono, monospace">archivebox.network_mode: service:wireguard  ·  import /data/ca/proxelar-wg.conf from proxy-wireguard</text>
+<text x="42" y="645" font-size="12" fill="#92294d" font-weight="700">HUB HTTP CACHE / CA</text>
+<text x="42" y="672" font-size="15" fill="#29242a" font-weight="400" font-family="SFMono-Regular, Consolas, Liberation Mono, monospace">data/plugins/proxy/hub/data/ → proxy:/data</text>
+<text x="42" y="710" font-size="12" fill="#92294d" font-weight="700">HUB WIREGUARD CACHE / CA / PEER</text>
+<text x="42" y="737" font-size="15" fill="#29242a" font-weight="400" font-family="SFMono-Regular, Consolas, Liberation Mono, monospace">data/plugins/proxy/hub/data/wireguard/ → proxy-wireguard:/data</text>
+</g></svg>

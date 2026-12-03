@@ -1,1 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="410" viewBox="0 0 1400 410" role="img" aria-labelledby="title desc"><title id="title">ArchiveBox through a Tailscale exit node</title><desc id="desc">The ArchiveBox container shares the network namespace of a local Tailscale container. Its outbound traffic travels through the hub Tailscale exit node. HTTP caching is enabled separately by explicitly configuring the proxy.</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#aa6480"/></marker></defs><rect width="1400" height="410" rx="24" fill="#fcf9f6"/><g font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" fill="#29242a"><text x="48" y="56" font-size="29" fill="#29242a" font-weight="700">Route archiving traffic through your hub</text><rect x="48" y="90" width="570" height="200" rx="20" fill="#f6eef1" stroke="#e8d9df"/><text x="70" y="121" font-size="13" fill="#92294d" font-weight="700">YOUR PERSONAL SERVER</text><rect x="70" y="145" width="230" height="110" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/><text x="92" y="179" font-size="20" fill="#29242a" font-weight="650">ArchiveBox</text><text x="92" y="208" font-size="16" fill="#71616b" font-weight="400">Saves to ./data</text><text x="92" y="233" font-size="16" fill="#71616b" font-weight="400">service:tailscale</text><rect x="335" y="145" width="260" height="110" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/><text x="357" y="179" font-size="20" fill="#29242a" font-weight="650">Tailscale</text><text x="357" y="208" font-size="16" fill="#71616b" font-weight="400">Shared network + DNS</text><text x="357" y="233" font-size="16" fill="#71616b" font-weight="400">--exit-node=hub</text><path d="M300 199H335" fill="none" stroke="#aa6480" stroke-width="2.5" stroke-linejoin="round"  marker-end="url(#arrow)"/><path d="M618 199H735" fill="none" stroke="#aa6480" stroke-width="2.5" stroke-linejoin="round"  marker-end="url(#arrow)"/><text x="640" y="178" font-size="15" fill="#92294d" font-weight="650">Tailnet</text><rect x="735" y="145" width="288" height="110" rx="16" fill="#92294d" stroke="#92294d" stroke-width="1.5"/><text x="757" y="179" font-size="20" fill="white" font-weight="650">Hub exit node</text><text x="757" y="208" font-size="16" fill="#f3dce5" font-weight="400">Routes outbound traffic</text><path d="M1023 199H1115" fill="none" stroke="#aa6480" stroke-width="2.5" stroke-linejoin="round"  marker-end="url(#arrow)"/><rect x="1115" y="145" width="237" height="110" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/><text x="1137" y="179" font-size="20" fill="#29242a" font-weight="650">Internet</text><text x="1137" y="208" font-size="16" fill="#71616b" font-weight="400">Sites being archived</text><text x="70" y="340" font-size="18" fill="#92294d" font-weight="650">Optional HTTP cache</text><text x="70" y="372" font-size="18" fill="#71616b" font-weight="400">Set HTTP_PROXY / HTTPS_PROXY to the hub’s Tailscale address on port 5785.</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="580" viewBox="0 0 1500 580" role="img" aria-labelledby="title desc">
+<title id="title">Route archiving traffic through a Tailscale exit node</title><desc id="desc">The ArchiveBox container shares a worker Tailscale sidecar network namespace. That sidecar selects the independent hub Tailscale exit node, which routes outbound traffic to the internet.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#aa6480"/></marker></defs>
+<rect width="1500" height="580" rx="24" fill="#fcf9f6"/>
+<g font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+<text x="42" y="57" font-size="30" fill="#29242a" font-weight="700">Route archiving traffic through a Tailscale exit node</text>
+<rect x="42" y="82" width="590" height="267" rx="20" fill="#f6eef1" stroke="#e8d9df"/>
+<text x="62" y="110" font-size="13" fill="#92294d" font-weight="700">YOUR ARCHIVEBOX SERVER</text>
+<text x="765" y="110" font-size="13" fill="#92294d" font-weight="700">AN ARCHIVEBOX HUB</text>
+<rect x="64" y="157" width="244" height="166" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/>
+<text x="84" y="192" font-size="21" fill="#29242a" font-weight="650">ArchiveBox</text>
+<text x="84" y="232" font-size="16" fill="#71616b" font-weight="400">Capture hooks</text>
+<text x="84" y="261" font-size="16" fill="#71616b" font-weight="400">Normal network sockets</text>
+<text x="84" y="290" font-size="16" fill="#71616b" font-weight="400">Saves snapshots locally</text>
+<rect x="368" y="157" width="244" height="166" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/>
+<text x="388" y="192" font-size="21" fill="#29242a" font-weight="650">Tailscale sidecar</text>
+<text x="388" y="232" font-size="16" fill="#71616b" font-weight="400">TS_EXTRA_ARGS</text>
+<text x="388" y="261" font-size="16" fill="#71616b" font-weight="400">--exit-node=archivebox-hub</text>
+<text x="388" y="290" font-size="16" fill="#71616b" font-weight="400">Shared routes + DNS</text>
+<rect x="765" y="157" width="330" height="166" rx="16" fill="#92294d" stroke="#92294d" stroke-width="1.5"/>
+<text x="785" y="192" font-size="21" fill="white" font-weight="650">Tailscale plugin</text>
+<text x="785" y="232" font-size="16" fill="#f3dce5" font-weight="400">--advertise-exit-node</text>
+<text x="785" y="261" font-size="16" fill="#f3dce5" font-weight="400">Tailnet policy + exit approval</text>
+<text x="785" y="290" font-size="16" fill="#f3dce5" font-weight="400">Container TUN → internet</text>
+<rect x="1220" y="157" width="238" height="166" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/>
+<text x="1240" y="192" font-size="21" fill="#29242a" font-weight="650">Internet</text>
+<text x="1240" y="232" font-size="16" fill="#71616b" font-weight="400">Upstream websites</text>
+<text x="1240" y="261" font-size="16" fill="#71616b" font-weight="400">HTTPS requests</text>
+<text x="1240" y="290" font-size="16" fill="#71616b" font-weight="400">Hub public IP</text>
+<path d="M308 235H368" fill="none" stroke="#aa6480" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path d="M612 235H765" fill="none" stroke="#aa6480" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="688.5" y="215" font-size="14" fill="#92294d" font-weight="650" text-anchor="middle">Tailnet</text>
+<path d="M1095 235H1220" fill="none" stroke="#aa6480" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="1157.5" y="215" font-size="14" fill="#92294d" font-weight="650" text-anchor="middle">HTTPS</text>
+<path d="M42 368H1458" stroke="#e8d9df"/>
+<text x="1458" y="390" font-size="12" fill="#71616b" font-weight="400" text-anchor="end">Hub paths relative to /opt/archivebox.hub/</text>
+<text x="42" y="390" font-size="12" fill="#92294d" font-weight="700">WORKER CONFIG</text>
+<text x="42" y="417" font-size="15" fill="#29242a" font-weight="400" font-family="SFMono-Regular, Consolas, Liberation Mono, monospace">archivebox.network_mode: service:tailscale  ·  TS_EXTRA_ARGS=--exit-node=archivebox-hub</text>
+<text x="42" y="455" font-size="12" fill="#92294d" font-weight="700">REQUEST</text>
+<text x="42" y="482" font-size="15" fill="#29242a" font-weight="400" font-family="SFMono-Regular, Consolas, Liberation Mono, monospace">ArchiveBox → local Tailscale sidecar → hub Tailscale plugin → https://news.ycombinator.com/</text>
+<text x="42" y="520" font-size="12" fill="#92294d" font-weight="700">HUB IDENTITY</text>
+<text x="42" y="547" font-size="15" fill="#29242a" font-weight="400" font-family="SFMono-Regular, Consolas, Liberation Mono, monospace">data/plugins/tailscale/hub/data/ → tailscale:/var/lib/tailscale</text>
+</g></svg>

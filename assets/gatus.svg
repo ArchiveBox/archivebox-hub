@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="580" viewBox="0 0 1500 580" role="img" aria-labelledby="title desc">
+<title id="title">View hub status and monitor service availability</title><desc id="desc">The operator browser opens the homepage Gatus iframe. Hub nginx forwards requests to Gatus. Its plugin-owned configuration reads data/services.json, checks hub endpoints every minute and stores SQLite history.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#aa6480"/></marker></defs>
+<rect width="1500" height="580" rx="24" fill="#fcf9f6"/>
+<g font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+<text x="42" y="57" font-size="30" fill="#29242a" font-weight="700">View hub status and monitor service availability</text>
+<text x="42" y="104" font-size="13" fill="#92294d" font-weight="700">YOUR BROWSER</text>
+<rect x="414" y="82" width="1044" height="267" rx="20" fill="#f6eef1" stroke="#e8d9df"/>
+<text x="434" y="110" font-size="13" fill="#92294d" font-weight="700">AN ARCHIVEBOX HUB</text>
+<rect x="42" y="157" width="300" height="166" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/>
+<text x="62" y="192" font-size="21" fill="#29242a" font-weight="650">Hub homepage</text>
+<text x="62" y="232" font-size="16" fill="#71616b" font-weight="400">&lt;iframe&gt; → hub.archivebox.io:5780</text>
+<text x="62" y="261" font-size="16" fill="#71616b" font-weight="400">GET /</text>
+<text x="62" y="290" font-size="16" fill="#71616b" font-weight="400">GET /api/v1/endpoints/statuses</text>
+<rect x="434" y="157" width="280" height="166" rx="16" fill="#92294d" stroke="#92294d" stroke-width="1.5"/>
+<text x="454" y="192" font-size="21" fill="white" font-weight="650">nginx</text>
+<text x="454" y="232" font-size="16" fill="#f3dce5" font-weight="400">HTTPS :5780</text>
+<text x="454" y="261" font-size="16" fill="#f3dce5" font-weight="400">Status page requests</text>
+<text x="454" y="290" font-size="16" fill="#f3dce5" font-weight="400">proxy_pass → gatus:8080</text>
+<rect x="766" y="157" width="300" height="166" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/>
+<text x="786" y="192" font-size="21" fill="#29242a" font-weight="650">Gatus</text>
+<text x="786" y="232" font-size="16" fill="#71616b" font-weight="400">Container: gatus:8080</text>
+<text x="786" y="261" font-size="16" fill="#71616b" font-weight="400">Checks every 1 minute</text>
+<text x="786" y="290" font-size="16" fill="#71616b" font-weight="400">SQLite: /data/gatus.db</text>
+<rect x="1158" y="157" width="280" height="166" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/>
+<text x="1178" y="192" font-size="21" fill="#29242a" font-weight="650">Hub services</text>
+<text x="1178" y="232" font-size="16" fill="#71616b" font-weight="400">Configured HTTP URLs</text>
+<text x="1178" y="261" font-size="16" fill="#71616b" font-weight="400">HTTP 200 / TCP connection</text>
+<text x="1178" y="290" font-size="16" fill="#71616b" font-weight="400">Availability + response time</text>
+<path d="M342 235H434" fill="none" stroke="#aa6480" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="388.0" y="215" font-size="14" fill="#92294d" font-weight="650" text-anchor="middle">HTTPS</text>
+<path d="M714 235H766" fill="none" stroke="#aa6480" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="740.0" y="215" font-size="14" fill="#92294d" font-weight="650" text-anchor="middle">HTTP</text>
+<path d="M1066 235H1158" fill="none" stroke="#aa6480" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="1112.0" y="215" font-size="14" fill="#92294d" font-weight="650" text-anchor="middle">Probes</text>
+<path d="M42 368H1458" stroke="#e8d9df"/>
+<text x="1458" y="390" font-size="12" fill="#71616b" font-weight="400" text-anchor="end">Hub paths relative to /opt/archivebox.hub/</text>
+<text x="42" y="390" font-size="12" fill="#92294d" font-weight="700">DISCOVERY</text>
+<text x="42" y="417" font-size="15" fill="#29242a" font-weight="400" font-family="SFMono-Regular, Consolas, Liberation Mono, monospace">data/services.json → gatus-config:/hub/services.json → gatus-config:/config/config.yaml</text>
+<text x="42" y="455" font-size="12" fill="#92294d" font-weight="700">HUB CONFIG</text>
+<text x="42" y="482" font-size="15" fill="#29242a" font-weight="400" font-family="SFMono-Regular, Consolas, Liberation Mono, monospace">data/plugins/gatus/hub/data/config/config.yaml → gatus:/config/config.yaml</text>
+<text x="42" y="520" font-size="12" fill="#92294d" font-weight="700">HUB HISTORY</text>
+<text x="42" y="547" font-size="15" fill="#29242a" font-weight="400" font-family="SFMono-Regular, Consolas, Liberation Mono, monospace">data/plugins/gatus/hub/data/gatus.db → gatus:/data/gatus.db</text>
+</g></svg>
