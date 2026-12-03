@@ -21,8 +21,7 @@ def generate(tmp_path, **settings):
         **os.environ,
         "HUB_ROOT": str(tmp_path),
         "HUB_BASE_URL": "https://hub.archivebox.io",
-        "HUB_PLUGINS": "",
-        "HUB_PROFILES": "",
+        "HUB_PLUGINS_ENABLED": "",
         "HUB_SERVICE_URLS": "{}",
         **settings,
     }
@@ -83,7 +82,7 @@ def test_default_services_and_url_changes_preserve_state(tmp_path):
 def test_optional_services_share_private_proxy_without_public_bind(tmp_path):
     result = generate(
         tmp_path,
-        HUB_PROFILES="proxy,tailscale,localai,search_backend_sonic",
+        HUB_PLUGINS_ENABLED="gatus,tlsnotary,favicon,proxy,tailscale,localai,search_backend_sonic",
         LOCALAI_API_KEY=secrets.token_hex(24),
         SONIC_CHANNEL__AUTH_PASSWORD=secrets.token_hex(24),
     )
@@ -101,6 +100,7 @@ def test_optional_services_share_private_proxy_without_public_bind(tmp_path):
     )
     config = json.loads((tmp_path / "data/compose.json").read_text())
     assert config["services"]["proxy"]["ports"][0]["host_ip"] == "127.0.0.1"
+    assert "proxy-wireguard" in config["services"]
     assert "ports" not in config["services"]["tailscale"]
     assert "ports" not in config["services"]["localai"]
     assert (
@@ -113,7 +113,7 @@ def test_optional_services_share_private_proxy_without_public_bind(tmp_path):
 def test_wireguard_udp_listener_and_advertised_endpoint(tmp_path):
     result = generate(
         tmp_path,
-        HUB_PROFILES="proxy-wireguard,proxy,tailscale",
+        HUB_PLUGINS_ENABLED="proxy,tailscale",
         PROXY_WIREGUARD_ENDPOINT="vpn.archivebox.io:5787",
     )
     assert result.returncode == 0, result.stderr
@@ -138,9 +138,12 @@ def test_wireguard_udp_listener_and_advertised_endpoint(tmp_path):
     "settings,error",
     [
         ({"HUB_BASE_URL": "https://hub.archivebox.io/path"}, "without a path or port"),
-        ({"HUB_PLUGINS": "absent-plugin"}, "Unknown hub plugins"),
-        ({"HUB_PROFILES": "tailscale"}, "Enable HUB_PROFILES=proxy,tailscale"),
-        ({"HUB_PROFILES": "localai", "LOCALAI_API_KEY": ""}, "Set LOCALAI_API_KEY"),
+        ({"HUB_PLUGINS_ENABLED": "absent-plugin"}, "Unknown hub plugins"),
+        ({"HUB_PLUGINS_ENABLED": "tailscale"}, "requires the proxy plugin"),
+        (
+            {"HUB_PLUGINS_ENABLED": "localai", "LOCALAI_API_KEY": ""},
+            "Set LOCALAI_API_KEY",
+        ),
     ],
 )
 def test_invalid_configuration_fails_before_startup(tmp_path, settings, error):
@@ -171,3 +174,23 @@ def test_domains_keep_port_routes_and_valid_nginx(tmp_path):
         ],
         check=True,
     )
+
+
+def test_explicit_plugin_selection_skips_other_deployments(tmp_path):
+    result = generate(
+        tmp_path,
+        HUB_PLUGINS_ENABLED=" favicon, gatus ",
+        LOCALAI_API_KEY="",
+        SONIC_CHANNEL__AUTH_PASSWORD="",
+    )
+    assert result.returncode == 0, result.stderr
+    assert {e["plugin"] for e in json.loads(result.stdout)} == {"favicon", "gatus"}
+    services = json.loads((tmp_path / "data/compose.json").read_text())["services"]
+    assert set(services) == {"besticon", "favicon", "gatus"}
+
+
+@pytest.mark.parametrize("old_name", ["HUB_PROFILES", "HUB_PLUGINS"])
+def test_replaced_selection_settings_fail_with_migration_message(tmp_path, old_name):
+    result = generate(tmp_path, **{old_name: "proxy"})
+    assert result.returncode != 0
+    assert "HUB_PLUGINS_ENABLED" in result.stderr

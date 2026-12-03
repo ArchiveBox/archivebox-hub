@@ -39,7 +39,7 @@ docker compose up
 - First start builds the controller, pulls plugin images, generates signing keys, and obtains HTTPS certificates.
 - Use `docker compose up -d` to run in the background; persistent state lives under `data/`.
 
-**Example service summary with the optional profiles configured and enabled:**
+**Example service summary with the plugins configured and enabled:**
 
 ```text
 [+] Starting ArchiveBox hub server...
@@ -75,13 +75,9 @@ Set hub variables in `/opt/archivebox.hub/.env`, then run `docker compose up -d 
 
 - **Required** · HTTP(S) hostname without a path or port, e.g. `https://hub.archivebox.io`; sets the homepage, service URLs, status checks, and certificate hostname.
 
-#### `HUB_PLUGINS`
+#### `HUB_PLUGINS_ENABLED`
 
-- **Default:** unset (all installed hub plugins) · Set a comma-separated selection from `tlsnotary`, `localai`, `proxy`, `search_backend_sonic`, `gatus`, `tailscale`, `favicon`, ... to restrict which plugin deployments are loaded.
-
-#### `HUB_PROFILES`
-
-- **Default:** unset · Enable optional services with `localai`, `proxy`, `proxy-wireguard`, `search_backend_sonic`, `tailscale`, ... separated by commas; include `proxy` whenever enabling `tailscale`.
+- **Default:** unset or blank (plugins with default services: `gatus`, `tlsnotary`, `favicon`, ...). Set the complete comma-separated list of installed plugins to run; see [Services](#services) for names. Include `proxy` with `tailscale`, and configure credentials for each selected plugin.
 
 #### `HUB_SERVICE_URLS`
 
@@ -101,7 +97,7 @@ Set hub variables in `/opt/archivebox.hub/.env`, then run `docker compose up -d 
 
 #### `ABX_PLUGINS_REF`
 
-- **Default:** [`16913528`](https://github.com/ArchiveBox/abx-plugins/commit/16913528) · Set a reviewed Git commit or tag and rebuild `hub` to install that version of the plugin deployments.
+- **Default:** [`15958060`](https://github.com/ArchiveBox/abx-plugins/commit/15958060) · Set a reviewed Git commit or tag and rebuild `hub` to install that version of the plugin deployments.
 
 #### `COMPOSE_PROJECT_NAME`
 
@@ -109,14 +105,14 @@ Set hub variables in `/opt/archivebox.hub/.env`, then run `docker compose up -d 
 
 ## Services
 
-| Plugin | Endpoint | Enabled by |
+| Plugin | Endpoint | Selection |
 | --- | --- | --- |
 | [🔏 `tlsnotary`](#-tlsnotary) | HTTPS `5781` | Default |
-| [🧠 `localai`](#-localai) | HTTPS `5784` | `localai` profile |
-| [⚡ `proxy`](#-proxy) | TCP `5785`; WireGuard UDP `5787` | `proxy` / `proxy-wireguard` profiles |
-| [🔎 `search_backend_sonic`](#-search_backend_sonic) | TCP `5786` | `search_backend_sonic` profile |
+| [🧠 `localai`](#-localai) | HTTPS `5784` | Include `localai` |
+| [⚡ `proxy`](#-proxy) | TCP `5785`; WireGuard UDP `5787` | Include `proxy` |
+| [🔎 `search_backend_sonic`](#-search_backend_sonic) | TCP `5786` | Include `search_backend_sonic` |
 | [📊 `gatus`](#-gatus) | HTTPS `5780` | Default |
-| [🌐 `tailscale`](#tailscale) | Tailnet; proxy TCP `5785` | `proxy,tailscale` profiles |
+| [🌐 `tailscale`](#tailscale) | Tailnet; proxy TCP `5785` | Include `proxy,tailscale` |
 | [🖼️ `favicon`](#-favicon) | HTTPS `5783` | Default |
 | ... | ... | ... |
 
@@ -192,9 +188,9 @@ Host inference for AI capture features and share installed models across a fleet
 
 ### Configuration
 
-#### `HUB_PROFILES`
+#### `HUB_PLUGINS_ENABLED`
 
-- **Default:** unset · Add `localai` in the hub’s `.env` to start inference alongside the default services.
+- **Default:** `localai` excluded · Include `localai` in the hub’s complete enabled-plugin list to start inference.
 
 #### `LOCALAI_API_KEY`
 
@@ -224,9 +220,9 @@ Share a cache to reduce repeated upstream requests, or route capture traffic thr
 
 ### Configuration
 
-#### `HUB_PROFILES`
+#### `HUB_PLUGINS_ENABLED`
 
-- **Default:** unset · Add `proxy` for HTTP CONNECT, `proxy-wireguard` for transparent WireGuard interception, or both; each listener has its own persistent keys and cache.
+- **Default:** `proxy` excluded · Include `proxy` to start HTTP CONNECT and WireGuard together; each listener has its own persistent keys and cache.
 
 #### `PROXY_WIREGUARD_ENDPOINT`
 
@@ -270,9 +266,9 @@ Run a shared Sonic full-text index for a fleet of ArchiveBox servers.
 
 ### Configuration
 
-#### `HUB_PROFILES`
+#### `HUB_PLUGINS_ENABLED`
 
-- **Default:** unset · Add `search_backend_sonic` to start the shared index example.
+- **Default:** `search_backend_sonic` excluded · Include `search_backend_sonic` to start the shared index example.
 
 #### `SONIC_CHANNEL__AUTH_PASSWORD`
 
@@ -291,9 +287,9 @@ Show hub service availability and response-time history, with checks generated f
 
 ### Configuration
 
-#### `HUB_PLUGINS`
+#### `HUB_PLUGINS_ENABLED`
 
-- **Default:** all installed hub plugins · Include `gatus` when setting an explicit plugin list to keep the status dashboard enabled.
+- **Default:** `gatus` included · Keep `gatus` in an explicit enabled-plugin list to retain the status dashboard.
 
 #### `HUB_SERVICE_URLS`
 
@@ -313,9 +309,9 @@ Connect a fleet through a tailnet, expose the hub proxy to tailnet users, and of
 
 ### Configuration
 
-#### `HUB_PROFILES`
+#### `HUB_PLUGINS_ENABLED`
 
-- **Default:** unset · Add `proxy,tailscale` to start the exit node and its proxy forwarding service.
+- **Default:** `tailscale` excluded · Include both `proxy` and `tailscale` in the enabled-plugin list to start the exit node and proxy forwarding.
 
 #### `TS_AUTHKEY`
 
@@ -401,9 +397,10 @@ HUB_SERVICE_URLS={"tlsnotary":"https://tlsnotary.archivebox.io","favicon":"https
 
 1. Find `*/hub/docker-compose.yml` through `abx_plugins.get_plugins_dir()`.
 2. Copy packaged deployment assets into `data/plugins/<plugin>/hub/`, preserving runtime state.
-3. Resolve enabled services from standard Compose profiles, ports, volumes, networks, and OCI title/source labels.
+3. Select plugins with `HUB_PLUGINS_ENABLED`, then resolve their Compose services, ports, volumes, networks, and OCI title/source labels.
 4. Generate nginx routes, homepage links, `services.json`, and Gatus checks together.
 
+- Internally, services without profiles or with a profile matching the plugin name run together; other profiles remain standalone deployment choices.
 - HTTP entrypoints declare long-form `ports` with `app_protocol: http`, `target`, and a stable `published` port; root paths and WebSockets are preserved.
 - HTTP ports: **5780–5784** and **5790–5799**; choose a free port in **5790–5799** for new HTTP plugins. TCP services use loopback bindings.
 - WireGuard declares `protocol: udp` and `app_protocol: wireguard`; its authenticated listener is published directly.
@@ -460,6 +457,7 @@ docker compose up -d --force-recreate hub nginx
 ```
 
 - Set `ABX_PLUGINS_REF` to a reviewed commit/tag before rebuilding to change the installed deployments.
+- Replace the old `HUB_PLUGINS` / `HUB_PROFILES` settings with one complete `HUB_PLUGINS_ENABLED` list; use `proxy` for both proxy listeners.
 - `docker compose down` gracefully stops the controller and removes plugin containers while preserving bind-mounted state.
 - Use `docker compose exec hub archivebox-hub down` to remove plugin containers directly.
 - After an abrupt controller exit, inspect them with `docker compose -p archivebox-hub-plugins -f data/compose.json ps`.

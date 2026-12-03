@@ -97,20 +97,28 @@ def copy_plugin(source: Path, target: Path) -> None:
 
 
 def discover(root: Path, data: Path, project: str, base: str) -> list[dict]:
-    profiles = set(filter(None, os.environ.get("HUB_PROFILES", "").split(",")))
-    if "tailscale" in profiles and "proxy" not in profiles:
-        raise ValueError(
-            "Enable HUB_PROFILES=proxy,tailscale to provide tailnet proxy access"
-        )
-    selected = set(filter(None, os.environ.get("HUB_PLUGINS", "").split(",")))
+    for old_name in ("HUB_PROFILES", "HUB_PLUGINS"):
+        if os.environ.get(old_name):
+            raise ValueError(f"Replace {old_name} with HUB_PLUGINS_ENABLED")
     available = {
-        p.parent.parent.name: p
+        p.parent.parent.name: (p, yaml.safe_load(p.read_text()))
         for p in get_plugins_dir().glob("*/hub/docker-compose.yml")
+    }
+    selected = {
+        name.strip()
+        for name in os.environ.get("HUB_PLUGINS_ENABLED", "").split(",")
+        if name.strip()
+    } or {
+        name
+        for name, (_, config) in available.items()
+        if any(not service.get("profiles") for service in config["services"].values())
     }
     if selected - available.keys():
         raise ValueError(
             f"Unknown hub plugins: {', '.join(sorted(selected - available.keys()))}"
         )
+    if "tailscale" in selected and "proxy" not in selected:
+        raise ValueError("The tailscale hub service requires the proxy plugin")
     combined: dict = {
         "services": {},
         "networks": {"default": {"external": True, "name": project + "_default"}},
@@ -119,14 +127,14 @@ def discover(root: Path, data: Path, project: str, base: str) -> list[dict]:
     used_ports = set()
     overrides = json.loads(os.environ.get("HUB_SERVICE_URLS", "{}"))
     os.environ.setdefault("PROXY_WIREGUARD_ENDPOINT", f"{urlsplit(base).hostname}:5787")
-    for plugin, source in sorted(available.items()):
-        if selected and plugin not in selected:
+    for plugin, (source, raw) in sorted(available.items()):
+        if plugin not in selected:
             continue
-        raw = yaml.safe_load(source.read_text())
-        # Optional services may require credentials. Don't interpolate their
-        # Compose file until its profile is explicitly selected.
+        # Select plugins before Compose interpolates required credentials.
+        # A plugin's own profile enables its services together; other profiles
+        # remain standalone deployment choices (e.g. TLSNotary's cloudflared).
         if not any(
-            not s.get("profiles") or profiles.intersection(s["profiles"])
+            not s.get("profiles") or plugin in s["profiles"]
             for s in raw["services"].values()
         ):
             continue
@@ -163,9 +171,7 @@ def discover(root: Path, data: Path, project: str, base: str) -> list[dict]:
                     raise ValueError(f"Duplicate {kind} name: {name}")
                 combined[kind][name] = value
         for name, service in config["services"].items():
-            if service.get("profiles") and not profiles.intersection(
-                service["profiles"]
-            ):
+            if service.get("profiles") and plugin not in service["profiles"]:
                 continue
             service.pop("profiles", None)
             if name in combined["services"]:
