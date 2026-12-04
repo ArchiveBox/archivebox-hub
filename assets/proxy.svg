@@ -17,7 +17,7 @@
 <rect x="330" y="140" width="220" height="200" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/>
 <g transform="translate(347 156)" fill="none" stroke="#92294d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5v10l-9 5-9-5V7Z"/><path d="m7 9 3 7 2-5 2 5 3-7"/></g><text x="381" y="175" font-size="20" fill="#29242a" font-weight="650">WireGuard</text>
 <text x="348" y="218" font-size="16" fill="#71616b" font-weight="400">Sidecar container</text>
-<text x="348" y="245" font-size="16" fill="#71616b" font-weight="400">wg0.conf → proxy endpoint</text>
+<text x="348" y="245" font-size="14" fill="#71616b" font-weight="400">wg0.conf → proxy endpoint</text>
 <text x="348" y="272" font-size="16" fill="#71616b" font-weight="400">Routes + DNS</text>
 <path d="M280 240H330" fill="none" stroke="#aa6480" stroke-width="2.3" marker-end="url(#arrow)" marker-start="url(#arrow)"/><path d="M550 240H680" fill="none" stroke="#aa6480" stroke-width="2.3" marker-end="url(#arrow)" marker-start="url(#arrow)"/><text x="615.0" y="201" font-size="14" fill="#92294d" font-weight="600" text-anchor="middle">WireGuard</text>
 <text x="615.0" y="222" font-size="14" fill="#92294d" font-weight="600" text-anchor="middle">UDP 5787</text>
