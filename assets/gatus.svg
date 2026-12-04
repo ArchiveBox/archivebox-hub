@@ -1,37 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="630" viewBox="0 0 1500 630" role="img" aria-labelledby="title desc">
-<title id="title">View hub status and monitor service availability</title><desc id="desc">ArchiveBox plugins use hub services. The operator opens Gatus in a browser; Gatus probes the discovered services and saves SQLite history.</desc>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#aa6480"/></marker></defs>
-<rect width="1500" height="630" rx="24" fill="#fcf9f6"/>
-<g font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
-<text x="42" y="57" font-size="30" fill="#29242a" font-weight="700">View hub status and monitor service availability</text>
-<rect x="555" y="82" width="903" height="510" rx="20" fill="#f6eef1" stroke="#e8d9df"/>
-<text x="575" y="110" font-size="13" fill="#92294d" font-weight="700">AN ARCHIVEBOX HUB</text>
-<rect x="42" y="132" width="390" height="138" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/>
-<text x="62" y="167" font-size="21" fill="#29242a" font-weight="650">ArchiveBox Server</text>
-<text x="62" y="205" font-size="16" fill="#71616b" font-weight="400">Plugins use hub service URLs</text>
-<text x="62" y="234" font-size="16" fill="#71616b" font-weight="400">Archiving requests</text>
-<rect x="1068" y="132" width="370" height="138" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/>
-<text x="1088" y="167" font-size="21" fill="#29242a" font-weight="650">Hub services</text>
-<text x="1088" y="205" font-size="16" fill="#71616b" font-weight="400">Plugin containers</text>
-<text x="1088" y="234" font-size="16" fill="#71616b" font-weight="400">Configured service URLs</text>
-<rect x="42" y="416" width="390" height="138" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/>
-<text x="62" y="451" font-size="21" fill="#29242a" font-weight="650">Browser</text>
-<text x="62" y="489" font-size="16" fill="#71616b" font-weight="400">Hub homepage → status iframe</text>
-<text x="62" y="518" font-size="16" fill="#71616b" font-weight="400">HTTP GET</text>
-<rect x="575" y="416" width="370" height="138" rx="16" fill="#92294d" stroke="#92294d" stroke-width="1.5"/>
-<text x="595" y="451" font-size="21" fill="white" font-weight="650">ArchiveBox Hub</text>
-<text x="595" y="489" font-size="16" fill="#f3dce5" font-weight="400">hub.archivebox.io:5780</text>
-<text x="595" y="518" font-size="16" fill="#f3dce5" font-weight="400">HTTPS → gatus:8080</text>
-<rect x="1068" y="416" width="370" height="138" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/>
-<text x="1088" y="451" font-size="21" fill="#29242a" font-weight="650">Gatus plugin</text>
-<text x="1088" y="489" font-size="16" fill="#71616b" font-weight="400">HTTP / TCP checks every minute</text>
-<text x="1088" y="518" font-size="16" fill="#71616b" font-weight="400">History: /data/gatus.db</text>
-<path d="M432 201H1068" fill="none" stroke="#aa6480" stroke-width="2.5" marker-end="url(#arrow)"/>
-<text x="750" y="180" font-size="15" fill="#92294d" font-weight="650" text-anchor="middle">Service requests</text>
-<path d="M432 489H575" fill="none" stroke="#aa6480" stroke-width="2.5" marker-end="url(#arrow)"/>
-<text x="503" y="468" font-size="14" fill="#92294d" font-weight="650" text-anchor="middle">HTTPS</text>
-<path d="M945 489H1068" fill="none" stroke="#aa6480" stroke-width="2.5" marker-end="url(#arrow)"/>
-<text x="1006" y="468" font-size="14" fill="#92294d" font-weight="650" text-anchor="middle">HTTP</text>
-<path d="M1250 416V270" fill="none" stroke="#aa6480" stroke-width="2.5" marker-end="url(#arrow)"/>
-<text x="1268" y="350" font-size="15" fill="#92294d" font-weight="650">Health checks</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="350" viewBox="0 0 1500 350" role="img" aria-labelledby="title"><title id="title">View hub service availability</title><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#aa6480"/></marker></defs><rect width="1500" height="350" rx="24" fill="#fcf9f6"/><g font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"><text x="30" y="52" font-size="30" fill="#29242a" font-weight="700">View hub service availability</text>
+<rect x="580" y="105" width="605" height="235" rx="20" fill="#f6eef1" stroke="#e8d9df"/><rect x="30" y="130" width="250" height="190" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/>
+<text x="48" y="164" font-size="22" fill="#29242a" font-weight="650">ArchiveBox Server</text>
+<text x="48" y="206" font-size="17" fill="#71616b" font-weight="400">Operator opens</text>
+<text x="48" y="233" font-size="17" fill="#71616b" font-weight="400">the hub status page</text>
+<text x="48" y="260" font-size="17" fill="#71616b" font-weight="400">in a browser</text>
+<rect x="600" y="130" width="250" height="190" rx="16" fill="#92294d" stroke="#92294d" stroke-width="1.5"/>
+<text x="618" y="164" font-size="22" fill="white" font-weight="650">ArchiveBox Hub</text>
+<text x="618" y="206" font-size="17" fill="#f3dce5" font-weight="400">hub.archivebox.io</text>
+<rect x="910" y="130" width="250" height="190" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/>
+<text x="928" y="164" font-size="22" fill="#29242a" font-weight="650">Gatus</text>
+<text x="928" y="206" font-size="17" fill="#71616b" font-weight="400">HTTP · TCP 5780</text>
+<text x="928" y="233" font-size="17" fill="#71616b" font-weight="400">Checks hub services</text>
+<text x="928" y="260" font-size="17" fill="#71616b" font-weight="400">History: /data/gatus.db</text>
+<path d="M850 225H910" stroke="#aa6480" stroke-width="2.5" marker-end="url(#arrow)"/><text x="880.0" y="207" font-size="14" fill="#92294d" font-weight="650" text-anchor="middle"></text>
+<path d="M280 225H600" stroke="#aa6480" stroke-width="2.5" marker-end="url(#arrow)"/><text x="440.0" y="207" font-size="14" fill="#92294d" font-weight="650" text-anchor="middle">HTTPS · status page</text>
 </g></svg>
