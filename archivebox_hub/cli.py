@@ -99,7 +99,31 @@ def copy_plugin(source: Path, target: Path) -> None:
     )
 
 
-def discover(root: Path, data: Path, project: str, base: str) -> list[dict]:
+def prepare_data(source: Path, directory: Path) -> None:
+    """Prepare a plugin's persistent bind mount for the shared container identity."""
+    # Code/config mounts remain untouched. Data binds use the plugin's own
+    # directory, including nested mounts such as a second listener's key store.
+    if not source.is_relative_to(directory) or source.is_symlink():
+        return
+    if not source.exists():
+        source.mkdir(parents=True, exist_ok=True)
+    # Ownership migration runs only for a directory still owned by an older
+    # deployment. Preserve modes and bytes, especially existing private keys.
+    for path in reversed((source, *source.parents)):
+        if not path.is_relative_to(directory) or path.is_symlink():
+            continue
+        owner = path.stat()
+        if (owner.st_uid, owner.st_gid) == (911, 911):
+            continue
+        entries = [path, *path.rglob("*")] if path.is_dir() else [path]
+        for entry in entries:
+            if not entry.is_symlink():
+                os.chown(entry, 911, 911)
+
+
+def discover(
+    root: Path, data: Path, project: str, base: str, *, prepare: bool = False
+) -> list[dict]:
     for old_name in ("HUB_PROFILES", "HUB_PLUGINS"):
         if os.environ.get(old_name):
             raise ValueError(f"Replace {old_name} with HUB_PLUGINS_ENABLED")
@@ -171,6 +195,10 @@ def discover(root: Path, data: Path, project: str, base: str) -> list[dict]:
             if service.get("profiles") and plugin not in service["profiles"]:
                 continue
             service.pop("profiles", None)
+            if prepare:
+                for mount in service.get("volumes", []):
+                    if mount.get("type") == "bind":
+                        prepare_data(Path(mount["source"]), data / plugin)
             if name in combined["services"]:
                 raise ValueError(f"Duplicate service name: {name}")
             retained_ports = []
@@ -354,7 +382,7 @@ def start() -> None:
     (data / "ready").unlink(missing_ok=True)
     for directory in ("acme", "letsencrypt", "nginx", "static"):
         (data / directory).mkdir(parents=True, exist_ok=True)
-    endpoints = discover(root, data, project, base)
+    endpoints = discover(root, data, project, base, prepare=True)
     mode = os.environ.get(
         "HUB_TLS", "letsencrypt" if base.startswith("https:") else "off"
     )

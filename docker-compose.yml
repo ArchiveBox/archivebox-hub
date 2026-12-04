@@ -4,7 +4,7 @@ services:
     build:
       context: .
       args:
-        ABX_PLUGINS_REF: ${ABX_PLUGINS_REF:-65155cb9}
+        ABX_PLUGINS_REF: ${ABX_PLUGINS_REF:-9b2c63e6}
     restart: unless-stopped
     init: true
     env_file:

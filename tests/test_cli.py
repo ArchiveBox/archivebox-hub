@@ -47,7 +47,7 @@ def test_default_services_and_url_changes_preserve_state(tmp_path):
         "search_backend_sonic",
         "tailscale",
     }
-    state = tmp_path / "data/plugins/gatus/hub/data/history"
+    state = tmp_path / "data/gatus/history"
     state.parent.mkdir(parents=True, exist_ok=True)
     state.write_text("persisted service history\n")
     result = generate(
@@ -66,7 +66,7 @@ def test_default_services_and_url_changes_preserve_state(tmp_path):
         in html
     )
     # Exercise the actual monitoring plugin against discovery output.
-    output = tmp_path / "data/plugins/gatus/hub/data/config/config.yaml"
+    output = tmp_path / "data/gatus/config.yaml"
     subprocess.run(
         [sys.executable, str(tmp_path / "data/plugins/gatus/hub/configure.py")],
         env={
@@ -95,6 +95,15 @@ def test_default_services_and_url_changes_preserve_state(tmp_path):
     assert config["services"]["verifier"]["ulimits"]["core"] == {"soft": 0, "hard": 0}
     assert config["networks"]["private"]["internal"] is True
     assert set(config["services"]["verifier"]["networks"]) == {"private"}
+    gateway = config["services"]["gateway"]
+    assert gateway["user"] == "911:911"
+    assert gateway["environment"]["SIGNING_KEY"] == "/data/signing.pem"
+    assert any(
+        mount["source"] == str(tmp_path / "data/tlsnotary")
+        and mount["target"] == "/data"
+        and mount["read_only"]
+        for mount in gateway["volumes"]
+    )
 
 
 def test_plugins_preserve_their_own_bindings(tmp_path):
