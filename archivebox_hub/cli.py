@@ -43,7 +43,7 @@ def write(path: Path, content: str, *, mode: int = 0o644) -> None:
 def settings() -> tuple[Path, Path, str, str]:
     root = Path(os.environ.get("HUB_ROOT", Path.cwd())).resolve()
     data = root / "data"
-    project = os.environ.get("COMPOSE_PROJECT_NAME", "archivebox-hub")
+    project = "archivebox-hub"
     base = os.environ.get("HUB_BASE_URL", "").rstrip("/")
     url = urlsplit(base)
     # The hostname enters nginx configuration and certbot argv. Restrict it to
@@ -389,10 +389,7 @@ def start() -> None:
             raise RuntimeError("nginx did not start after configuration was generated")
         if mode == "letsencrypt":
             host = str(urlsplit(base).hostname)
-            email = os.environ.get("ACME_EMAIL")
-            registration = (
-                ["--email", email] if email else ["--register-unsafely-without-email"]
-            )
+            email = os.environ.get("ACME_EMAIL") or "letsencrypt@archivebox.io"
             domains = sorted(
                 {host}
                 | {str(urlsplit(e["url"]).hostname) for e in endpoints if e["http"]}
@@ -415,7 +412,8 @@ def start() -> None:
                     "--cert-name",
                     host,
                     *domain_args,
-                    *registration,
+                    "--email",
+                    email,
                 ]
             )
             render(root, data, base, endpoints, tls=True)

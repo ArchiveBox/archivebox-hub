@@ -14,7 +14,7 @@ services:
       HUB_BASE_URL: ${HUB_BASE_URL:?Set HUB_BASE_URL in .env}
       HUB_ROOT: ${PWD}
       PWD: ${PWD}
-      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-archivebox-hub}
+      ACME_EMAIL: ${ACME_EMAIL:-letsencrypt@archivebox.io}
     # Compose must resolve plugin bind mounts identically inside and outside
     # the controller. Always run this file from the checkout directory.
     working_dir: ${PWD}

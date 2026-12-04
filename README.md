@@ -89,19 +89,11 @@ Set hub variables in `/opt/archivebox.hub/.env`, then run `docker compose up -d 
 
 #### `ACME_EMAIL`
 
-- **Default:** unset · Set an email address to register a Let’s Encrypt contact for the hub certificates.
+- **Default:** `letsencrypt@archivebox.io` · Set another email address in `.env` to receive Let’s Encrypt notices for this hub.
 
 #### `HUB_BIND`
 
 - **Default:** `0.0.0.0` · Set `127.0.0.1` to keep nginx’s published ports on loopback when using Cloudflare Tunnel or another local ingress.
-
-#### `ABX_PLUGINS_REF`
-
-- **Default:** [`65155cb9`](https://github.com/ArchiveBox/abx-plugins/commit/65155cb9) · Set a reviewed Git commit or tag and rebuild `hub` to install that version of the plugin deployments.
-
-#### `COMPOSE_PROJECT_NAME`
-
-- **Default:** `archivebox-hub` · Change the Compose project name to distinguish deployments; use the same name plus `-plugins` in commands addressing the generated plugin stack.
 
 ## Services
 
@@ -471,7 +463,6 @@ docker compose build --pull hub
 docker compose up -d --force-recreate hub nginx
 ```
 
-- Set `ABX_PLUGINS_REF` to a reviewed commit/tag before rebuilding to change the installed deployments.
 - Replace the old `HUB_PLUGINS` / `HUB_PROFILES` settings with one complete `HUB_PLUGINS_ENABLED` list; use `proxy` for both proxy listeners.
 - `docker compose down` gracefully stops the controller and removes plugin containers while preserving bind-mounted state.
 - Use `docker compose exec hub archivebox-hub down` to remove plugin containers directly.
