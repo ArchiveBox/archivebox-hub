@@ -110,7 +110,7 @@ Set hub variables in `/opt/archivebox.hub/.env`, then run `docker compose up -d 
 
 ## 🔏 `tlsnotary`
 
-[![ArchiveBox captures the website and sends separate attestation requests to the TLSNotary verifier.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/854e35eff5528381ee39202a8e826d2def2fb983/assets/tlsnotary.svg)](assets/tlsnotary.svg)
+[![ArchiveBox captures the website and sends separate attestation requests to the TLSNotary verifier.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/1ed006ec71d36855c580dcb343242ae503ed36fa/assets/tlsnotary.svg)](assets/tlsnotary.svg)
 
 Get signed attestations of page contents from a shared verifier, with a browser UI for inspecting receipts.
 
@@ -138,15 +138,9 @@ Get signed attestations of page contents from a shared verifier, with a browser 
 
 - **Default:** `ghcr.io/archivebox/tlsnotary-gateway:latest` · Set an image tag or digest to pin the signing gateway and key-initialization image.
 
-### Protocol guide
-
-[![TLSNotary’s interactive guide showing the client, website, verifier, and signature package.](assets/screenshots/tlsnotary-protocol.jpg)](assets/screenshots/tlsnotary-protocol.jpg)
-
-The running UI includes this playable explanation of the protocol, alongside receipt verification.
-
 ## 🧠 `localai`
 
-[![OpenCode sends authenticated inference requests to LocalAI.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/854e35eff5528381ee39202a8e826d2def2fb983/assets/localai.svg)](assets/localai.svg)
+[![OpenCode sends authenticated inference requests to LocalAI.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/1ed006ec71d36855c580dcb343242ae503ed36fa/assets/localai.svg)](assets/localai.svg)
 
 Host inference for AI capture features and share installed models across a fleet.
 
@@ -174,7 +168,7 @@ Host inference for AI capture features and share installed models across a fleet
 
 ## ⚡ `proxy`
 
-[![ArchiveBox routes through a WireGuard sidecar to the proxy plugin running on ArchiveBox Hub, then to upstream websites.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/854e35eff5528381ee39202a8e826d2def2fb983/assets/proxy.svg)](assets/proxy.svg)
+[![ArchiveBox routes through a WireGuard sidecar to the proxy plugin running on ArchiveBox Hub, then to upstream websites.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/1ed006ec71d36855c580dcb343242ae503ed36fa/assets/proxy.svg)](assets/proxy.svg)
 
 Share a cache to reduce repeated upstream requests, or route capture traffic through the proxy’s WireGuard listener on the hub.
 
@@ -212,7 +206,7 @@ HTTPS_PROXY=http://127.0.0.1:5785 curl --cacert proxy-ca.pem https://news.ycombi
 
 ## 🔎 `search_backend_sonic`
 
-[![Sonic client connects through a TCP tunnel to the shared index.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/854e35eff5528381ee39202a8e826d2def2fb983/assets/search_backend_sonic.svg)](assets/search_backend_sonic.svg)
+[![Sonic client connects through a TCP tunnel to the shared index.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/1ed006ec71d36855c580dcb343242ae503ed36fa/assets/search_backend_sonic.svg)](assets/search_backend_sonic.svg)
 
 Run a shared Sonic full-text index for a fleet of ArchiveBox servers.
 
@@ -228,7 +222,7 @@ Run a shared Sonic full-text index for a fleet of ArchiveBox servers.
 
 ## 📊 `gatus`
 
-[![The browser displays Gatus while Gatus probes hub services and stores history.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/854e35eff5528381ee39202a8e826d2def2fb983/assets/gatus.svg)](assets/gatus.svg)
+[![The browser displays Gatus while Gatus probes hub services and stores history.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/1ed006ec71d36855c580dcb343242ae503ed36fa/assets/gatus.svg)](assets/gatus.svg)
 
 Show hub service availability and response-time history, with checks generated from the enabled plugins and their advertised URLs.
 
@@ -247,7 +241,7 @@ Show hub service availability and response-time history, with checks generated f
 
 ## 🌐 `tailscale`
 
-[![ArchiveBox shares a local Tailscale sidecar network and routes through the exit node to the Internet.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/854e35eff5528381ee39202a8e826d2def2fb983/assets/tailscale.svg)](assets/tailscale.svg)
+[![ArchiveBox shares a local Tailscale sidecar network and routes through the exit node to the Internet.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/1ed006ec71d36855c580dcb343242ae503ed36fa/assets/tailscale.svg)](assets/tailscale.svg)
 
 Offer a Tailscale exit node that routes a fleet’s archiving traffic through its host.
 
@@ -296,7 +290,7 @@ services:
 
 ## 🖼️ `favicon`
 
-[![The favicon plugin requests an icon through nginx; besticon fetches example.com/favicon.ico.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/854e35eff5528381ee39202a8e826d2def2fb983/assets/favicon.svg)](assets/favicon.svg)
+[![The favicon plugin requests an icon through nginx; besticon fetches example.com/favicon.ico.](https://raw.githubusercontent.com/ArchiveBox/archivebox-hub/1ed006ec71d36855c580dcb343242ae503ed36fa/assets/favicon.svg)](assets/favicon.svg)
 
 Fetch and cache website icons through a self-hosted [besticon](https://github.com/mat/besticon) service instead of using Google’s favicon fallback.
 
@@ -401,4 +395,3 @@ docker compose up -d --force-recreate hub nginx
 - After an abrupt controller exit, inspect them with `docker compose -p archivebox-hub-plugins -f data/compose.json ps`.
 - Before upgrading an existing hub, stop it and move each `data/plugins/<plugin>/hub/data/` directory to `data/<plugin>/`. For LocalAI, also move the contents of its nested `localai/` directory into `data/localai/`; for Gatus, move `config/config.yaml` to `data/gatus/config.yaml`. Keep keys, credentials, cache, and history together.
 - When upgrading the original `statuspage` deployment, move its state to `data/gatus/` and change `statuspage` to `gatus` in `.env`.
-
