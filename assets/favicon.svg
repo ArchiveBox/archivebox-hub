@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="580" viewBox="0 0 1500 580" role="img" aria-labelledby="title desc">
-<title id="title">Fetch and cache website icons</title><desc id="desc">The ArchiveBox favicon hook uses FAVICON_PROVIDER. Hub nginx terminates HTTPS, the favicon nginx container caches icons, and besticon fetches website icons such as example.com/favicon.ico.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="375" viewBox="0 0 1500 375" role="img" aria-labelledby="title desc">
+<title id="title">Fetch and cache website icons</title><desc id="desc">The ArchiveBox favicon plugin uses FAVICON_PROVIDER. Hub nginx terminates HTTPS, the favicon nginx container caches icons, and besticon fetches website icons such as example.com/favicon.ico.</desc>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#aa6480"/></marker></defs>
-<rect width="1500" height="580" rx="24" fill="#fcf9f6"/>
+<rect width="1500" height="375" rx="24" fill="#fcf9f6"/>
 <g font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
 <text x="42" y="57" font-size="30" fill="#29242a" font-weight="700">Fetch and cache website icons</text>
 <text x="42" y="104" font-size="13" fill="#92294d" font-weight="700">YOUR ARCHIVEBOX SERVER</text>
@@ -9,15 +9,15 @@
 <text x="434" y="110" font-size="13" fill="#92294d" font-weight="700">AN ARCHIVEBOX HUB</text>
 <text x="434" y="134" font-size="15" fill="#71616b" font-weight="400">nginx HTTPS :5783 → favicon:80</text>
 <rect x="42" y="157" width="300" height="166" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/>
-<text x="62" y="192" font-size="21" fill="#29242a" font-weight="650">favicon hook</text>
-<text x="62" y="232" font-size="16" fill="#71616b" font-weight="400">Fallback favicon lookup</text>
+<text x="62" y="192" font-size="21" fill="#29242a" font-weight="650">ArchiveBox Server</text>
+<text x="62" y="232" font-size="16" fill="#71616b" font-weight="400">favicon plugin</text>
 <text x="62" y="261" font-size="16" fill="#71616b" font-weight="400">FAVICON_PROVIDER</text>
 <text x="62" y="290" font-size="16" fill="#71616b" font-weight="400">Icon saved with the snapshot</text>
 <rect x="434" y="157" width="280" height="166" rx="16" fill="#92294d" stroke="#92294d" stroke-width="1.5"/>
 <text x="454" y="192" font-size="21" fill="white" font-weight="650">Favicon nginx cache</text>
 <text x="454" y="232" font-size="16" fill="#f3dce5" font-weight="400">Container: favicon:80</text>
 <text x="454" y="261" font-size="16" fill="#f3dce5" font-weight="400">Cache hit → saved icon</text>
-<text x="454" y="290" font-size="16" fill="#f3dce5" font-weight="400">Cache miss → besticon</text>
+<text x="454" y="290" font-size="16" fill="#f3dce5" font-weight="400">/var/cache/nginx/icons</text>
 <rect x="766" y="157" width="300" height="166" rx="16" fill="white" stroke="#e2d8dc" stroke-width="1.5"/>
 <text x="786" y="192" font-size="21" fill="#29242a" font-weight="650">besticon</text>
 <text x="786" y="232" font-size="16" fill="#71616b" font-weight="400">Container: besticon:8080</text>
@@ -34,12 +34,4 @@
 <text x="740.0" y="215" font-size="14" fill="#92294d" font-weight="650" text-anchor="middle">HTTP</text>
 <path d="M1066 235H1158" fill="none" stroke="#aa6480" stroke-width="2.5" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
 <text x="1112.0" y="215" font-size="14" fill="#92294d" font-weight="650" text-anchor="middle">HTTPS</text>
-<path d="M42 368H1458" stroke="#e8d9df"/>
-<text x="1458" y="390" font-size="12" fill="#71616b" font-weight="400" text-anchor="end">Hub paths relative to /opt/archivebox.hub/</text>
-<text x="42" y="390" font-size="12" fill="#92294d" font-weight="700">ARCHIVEBOX CONFIG</text>
-<text x="42" y="417" font-size="15" fill="#29242a" font-weight="400" font-family="SFMono-Regular, Consolas, Liberation Mono, monospace">FAVICON_PROVIDER=https://hub.archivebox.io:5783/icon?url={}&amp;size=32..64..128</text>
-<text x="42" y="455" font-size="12" fill="#92294d" font-weight="700">REQUEST</text>
-<text x="42" y="482" font-size="15" fill="#29242a" font-weight="400" font-family="SFMono-Regular, Consolas, Liberation Mono, monospace">GET /icon?url=example.com&amp;size=32..64..128  →  https://example.com/favicon.ico</text>
-<text x="42" y="520" font-size="12" fill="#92294d" font-weight="700">HUB CACHE</text>
-<text x="42" y="547" font-size="15" fill="#29242a" font-weight="400" font-family="SFMono-Regular, Consolas, Liberation Mono, monospace">data/plugins/favicon/hub/data/icons → favicon:/var/cache/nginx/icons</text>
 </g></svg>
